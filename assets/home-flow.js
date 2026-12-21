@@ -83,8 +83,9 @@
     var jump = Math.abs(s - last) > 0.5 || reduce; last = s;
     if (jump || beat++ % 4 === 0) readCopy();
     var k = Math.max(0, Math.min(7, Math.floor(s))), f = sm((s - k - 0.18) / 0.64), A = SCENE[k], B = SCENE[Math.min(7, k + 1)];
-    // earlier light fades out rather than being wiped, which draws the trails
-    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = jump ? 1 : 0.11; cx.fillStyle = glow; cx.fillRect(0, 0, W, H);
+    // wiped clean every frame, so no haze builds up; each light draws its own tail
+    var tail = 16 / Math.max(8, Math.min(50, dt || 16));
+    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.fillStyle = glow; cx.fillRect(0, 0, W, H);
     cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
     for (var i = 0; i < N; i++) {
       var p = P[i], a = A(p, i, T), x = a[0], y = a[1], l = a[2];
@@ -93,7 +94,9 @@
       if (Math.abs(dx) > W * 0.3 || jump) dx = dy = 0;
       var m = hush(x, y); if (m < 0.06) { p.x = x; p.y = y; continue; }
       cx.globalAlpha = Math.min(1, l * (0.75 + p.c * 0.7)) * m; cx.strokeStyle = l > 0.7 ? '#DCE8FF' : p.c > 0.5 ? '#8DB4FF' : '#4F7FF0'; cx.lineWidth = 1.2 + p.c * 1.9 + (l > 0.7 ? 0.9 : 0);
-      cx.beginPath(); cx.moveTo(x - dx * 1.6 - 0.1, y - dy * 1.6); cx.lineTo(x, y); cx.stroke();
+      var g = cx.globalAlpha, w = cx.lineWidth; dx *= tail; dy *= tail;
+      cx.globalAlpha = g * 0.3; cx.lineWidth = w * 0.7; cx.beginPath(); cx.moveTo(x - dx * 13 - 0.1, y - dy * 13); cx.lineTo(x - dx * 4, y - dy * 4); cx.stroke();
+      cx.globalAlpha = g; cx.lineWidth = w; cx.beginPath(); cx.moveTo(x - dx * 4 - 0.1, y - dy * 4); cx.lineTo(x, y); cx.stroke();
       p.x = x; p.y = y;
     }
     cx.globalAlpha = 1;
