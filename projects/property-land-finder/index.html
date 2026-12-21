@@ -72,6 +72,24 @@
   .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--sc-accent); }
   .guard { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: var(--sc-t-xl); line-height: 1.15; letter-spacing: -0.02em; }
 
+  /* one record */
+  .follow { padding: var(--sc-section) var(--sc-gutter); }
+  .follow__wrap { max-width: var(--sc-maxw); margin: 0 auto; }
+  .follow__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-8); margin-top: var(--sc-6); }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picks button { min-height: 44px; padding: 0 15px; border: 1px solid #8D979F; border-radius: var(--r-2); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-size: 15.5px; cursor: pointer; }
+  .picks [aria-pressed="true"] { background: var(--sc-ink); border-color: var(--sc-ink); color: #FFFFFF; }
+  .checks { list-style: none; margin: 14px 0 0; padding: 0; }
+  .checks li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 16px; }
+  .checks b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .mark { width: 24px; height: 24px; border-radius: 50%; background: var(--sc-ink); } .mark svg { display: block; width: 100%; height: 100%; }
+  .mark path { fill: none; stroke: #FFFFFF; stroke-width: 2.2; } .no, .is-bad .ok { display: none; } .is-bad .no { display: block; }
+  .is-bad .mark { background: var(--sc-accent); } .is-bad b { color: #B32C13; }
+  .verdict { margin: 0 0 16px; padding: 14px 16px; background: #DDE3E7; font-weight: 560; min-height: 5em; } .verdict.is-held { background: #F9DDD6; color: #7E1D0B; }
+  .follow .p-h3 + .picks { margin-top: 14px; }
+  .call { margin: 20px 0 0; font-size: 15px; color: var(--sc-ink-soft); } .call code { font-size: 14px; color: var(--sc-ink); overflow-wrap: anywhere; }
+  .answer { margin: 14px 0 0; min-height: 5.4em; font-family: var(--sc-font-display); font-stretch: 90%; font-weight: 580; font-size: var(--sc-t-xl); line-height: 1.25; letter-spacing: -0.01em; }
+
   /* agents and build notes */
   .more { padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
   .more__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--sc-8); align-items: start; }
@@ -93,7 +111,7 @@
     .key { margin-top: var(--sc-3); }
     .key li { padding: 5px 0; font-size: 14.5px; }
     .key b { font-size: 17px; }
-    .read-sec__wrap, .more__wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
+    .read-sec__wrap, .more__wrap, .follow__two { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
     .read-sec .map { width: min(300px, 82vw); }
     .pipe__stage { gap: var(--sc-4); padding-top: 56px; }
     .pipe th, .pipe td { padding: 10px 4px; }
@@ -164,7 +182,30 @@
     </div>
   </section>
 
-  <!-- 4. agents, and the honest notes -->
+  <!-- 4. one real record, end to end -->
+  <section class="follow" data-sc-act="flow" aria-labelledby="follow-h">
+    <div class="follow__wrap">
+      <h2 class="p-h2" id="follow-h">Follow one road through it.</h2>
+      <div class="picks" role="group" aria-label="Choose a road"></div>
+      <div class="follow__two">
+        <div>
+          <h3 class="p-h3">The checks it has to pass</h3>
+          <ul class="checks"><li data-check="range"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Count is between 1 and 400,000</span><b></b></li><li data-check="place"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Point falls inside Alabama</span><b></b></li><li data-check="year"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Reading is from 2025</span><b></b></li><li data-check="past"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Same road was counted in 2023 and 2024</span><b></b></li></ul>
+          <p class="verdict" data-verdict aria-live="polite"></p>
+          <button class="btn" type="button" data-break aria-pressed="false">Send a broken record</button>
+        </div>
+        <div>
+          <h3 class="p-h3">What an agent can say about it</h3>
+          <div class="picks" role="group" aria-label="Questions"><button type="button" data-ask="0">How busy is it?</button><button type="button" data-ask="1">Is traffic growing?</button><button type="button" data-ask="2">How many are trucks?</button></div>
+          <p class="call">Calls <code data-call></code></p>
+          <p class="answer" data-answer aria-live="polite"></p>
+          <p class="fine">A scripted example. The tool and the figures are real.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. agents, and the honest notes -->
   <section class="more" data-sc-act="flow" aria-labelledby="more-h">
     <div class="more__wrap">
       <div data-sc-in>
@@ -184,7 +225,7 @@
     </div>
   </section>
 
-  <!-- 5. the close -->
+  <!-- 6. the close -->
   <section class="close-act" id="close" data-sc-act="pin" data-sc-span="1.2" aria-labelledby="close-h">
     <div data-sc-stage class="close">
       <div class="close__inner">
@@ -211,6 +252,7 @@
 
 <script src="../../assets/scrollcraft.js"></script>
 <script src="../../assets/atlas/places.js"></script>
+<script src="../../assets/atlas/records.js"></script>
 <script>
   var sc = ScrollCraft.mount(document.body);
   // The engine ignores a resize that changes only the height at phone widths,
@@ -249,6 +291,29 @@
       show(best, true);
     });
     show(P.findIndex(function (p) { return p[0] === 'Birmingham'; }), false);
+  })();
+  // One real record: the pipeline's own rules, and answers built from its figures.
+  (function () {
+    var R = window.RECORDS, me = 0, ask = 0, broken = false, root = document.querySelector('.follow'), $ = function (s, r) { return (r || root).querySelector(s); };
+    var n = function (v) { return v.toLocaleString('en-US'); }, all = function (s) { return [].slice.call(root.querySelectorAll(s)); };
+    function show() {
+      var r = R[me], now = r.v[2], lat = broken ? 3.354599 : r.lat, c = (now / r.v[0] - 1) * 100, pct = (c < 0 ? '\u2212' : '+') + Math.abs(c).toFixed(1) + '%';
+      var vals = { range: n(broken ? -12 : now), place: lat.toFixed(2) + ', ' + r.lng.toFixed(2), year: '2025', past: 'Yes' };
+      all('[data-check]').forEach(function (li) { var k = li.dataset.check; li.classList.toggle('is-bad', broken && (k === 'range' || k === 'place')); $('b', li).textContent = vals[k]; });
+      var v = $('[data-verdict]'), b = $('[data-break]'); v.classList.toggle('is-held', broken);
+      v.textContent = broken ? 'Held back. Two checks failed, so the last good data stays in place.' : 'All four passed. The ' + r.name + ' count goes on the map.';
+      b.setAttribute('aria-pressed', String(broken)); b.textContent = broken ? 'Put the good one back' : 'Send a broken record';
+      $('[data-call]').textContent = 'traffic_near(lat=' + r.lat + ', lng=' + r.lng + ')';
+      $('[data-answer]').textContent = ask === 0 ? (r.rank === 1 ? 'About ' + n(now) + ' vehicles a day pass this point in Birmingham, the highest count in Alabama.' : 'About ' + n(now) + ' vehicles a day pass this point in ' + r.name + '. It ranks ' + r.rank + ' among 22,054 counts in Alabama.')
+        : ask === 1 ? (Math.abs(c) < 1 ? 'Not really. ' : c > 0 ? 'Yes. ' : 'No. ') + 'It went from ' + n(r.v[0]) + ' vehicles a day in 2023 to ' + n(now) + ' in 2025, a change of ' + pct + '.'
+        : 'About ' + n(Math.round(now * r.truck / 10000) * 100) + ' a day. Trucks are ' + r.truck.toFixed(1) + '% of the traffic here.';
+      all('[data-road]').forEach(function (o) { o.setAttribute('aria-pressed', String(+o.dataset.road === me)); });
+      all('[data-ask]').forEach(function (o) { o.setAttribute('aria-pressed', String(+o.dataset.ask === ask)); });
+    }
+    R.forEach(function (r, i) { var b = document.createElement('button'); b.type = 'button'; b.dataset.road = i; b.textContent = r.name; b.onclick = function () { me = i; broken = false; show(); }; $('.picks').appendChild(b); });
+    all('[data-ask]').forEach(function (b) { b.onclick = function () { ask = +b.dataset.ask; show(); }; });
+    $('[data-break]').onclick = function () { broken = !broken; show(); };
+    show();
   })();
 </script>
 </body>

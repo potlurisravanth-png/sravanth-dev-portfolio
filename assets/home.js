@@ -1,66 +1,19 @@
-/* home.js: one record, followed down the page.
-   - the hero's dots settle into Alabama, then pour into the pipe
+/* home.js: the pipe down the page.
+   - the hero's skills fall into order, then pour into the pipe
    - each leg of pipe is measured from the machines it joins, and the packet
      rides it with the scroll
-   - a machine switches on when the packet reaches it
-   Every figure comes from home-data.js; nothing is made up here. */
+   - a machine switches on when the packet reaches it */
 (function () {
   'use strict';
-  var R = window.RECORDS, D = window.DOTS, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
-  var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, n = function (v) { return v.toLocaleString('en-US'); };
-  var me = 0, broken = false, by = 'now', ask = 0;
+  var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
   var NS = 'http://www.w3.org/2000/svg';
 
-  // ---- what each machine shows ------------------------------------------------
-  function put(k, v) { $$('[data-rec="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
-  function change(r) { var c = (r.v[2] / r.v[0] - 1) * 100; return (c < 0 ? '−' : '+') + Math.abs(c).toFixed(1) + '%'; }
   function press(list, on) { list.forEach(function (b) { b.setAttribute('aria-pressed', String(on(b))); }); }
-
-  function fill() {
-    var r = R[me], now = r.v[2], lat = broken ? 3.354599 : r.lat, val = broken ? -12 : now;
-    put('now', n(now)); put('name', r.name); put('pid', r.station); put('ll', r.lat.toFixed(3) + ', ' + r.lng.toFixed(3));
-    put('change', change(r)); put('rank', r.rank === 1 ? 'Busiest' : '#' + r.rank);
-    var raw = $('[data-raw]'); raw.textContent = '';
-    var parts = ['{"attributes":{"Station":"' + r.station + '","YearAADT":2025,', '"AADT":' + now, ',"TADT":' + r.truck + ',"Description":"' + r.road + '"},"geometry":{"x":' + r.lng + ',"y":' + r.lat + '}}'];
-    parts.forEach(function (t, i) { var e = i === 1 ? document.createElement('mark') : document.createTextNode(t); if (i === 1) e.textContent = t; raw.appendChild(e); });
-
-    var vals = { range: n(val), place: lat.toFixed(2) + ', ' + r.lng.toFixed(2), year: '2025', past: 'Yes' };
-    $$('[data-check]').forEach(function (li) {
-      var k = li.dataset.check, bad = broken && (k === 'range' || k === 'place');
-      li.classList.toggle('is-bad', bad); $('b', li).textContent = vals[k];
-    });
-    var v = $('[data-verdict]'); v.classList.toggle('is-held', broken);
-    v.textContent = broken ? 'Held back. Two checks failed, so the last good data stays in place.' : 'All four passed. ' + r.name + ' moves on.';
-    var bb = $('[data-break]'); bb.setAttribute('aria-pressed', String(broken)); bb.textContent = broken ? 'Put the good one back' : 'Send a broken record';
-
-    $('[data-rows]').innerHTML = r.v.map(function (c, i) { return '<tr><td>' + r.station + '</td><td>' + (2023 + i) + '</td><td>' + n(c) + '</td></tr>'; }).join('');
-
-    var get = function (q) { return by === 'now' ? q.v[2] : q.truck; }, top = Math.max.apply(0, R.map(get));
-    $$('.bar-row').forEach(function (row, i) {
-      var q = R[i]; row.classList.toggle('is-me', i === me);
-      row.style.setProperty('--v', get(q) / top); $('b', row).textContent = by === 'now' ? n(q.v[2]) : q.truck.toFixed(1) + '%';
-    });
-    press($$('[data-by]'), function (b) { return b.dataset.by === by; });
-
-    var grew = r.v[2] - r.v[0];
-    $('[data-call]').textContent = 'traffic_near(lat=' + r.lat + ', lng=' + r.lng + ')';
-    $('[data-got]').textContent = ask === 0 ? 'vehicles_per_day: ' + now : ask === 1 ? 'vehicles_per_day: ' + now + ', two_years_before: ' + r.v[0] : 'vehicles_per_day: ' + now + ', truck_percent: ' + r.truck;
-    $('[data-answer]').textContent = ask === 0 ? (r.rank === 1 ? 'Very. About ' + n(now) + ' vehicles a day pass this point in Birmingham, the highest count in Alabama.' : 'About ' + n(now) + ' vehicles a day pass this point in ' + r.name + '. It ranks ' + r.rank + ' among 22,054 counts in Alabama.')
-      : ask === 1 ? (Math.abs(grew / r.v[0]) < 0.01 ? 'Not really. ' : grew > 0 ? 'Yes. ' : 'No. ') + 'It went from ' + n(r.v[0]) + ' vehicles a day in 2023 to ' + n(now) + ' in 2025, a change of ' + change(r) + '.'
-      : 'About ' + n(Math.round(now * r.truck / 100 / 100) * 100) + ' a day. Trucks are ' + r.truck.toFixed(1) + '% of the traffic here.';
-    press($$('[data-ask]'), function (b) { return +b.dataset.ask === ask; });
-    press($$('.picks button'), function (b) { return +b.dataset.i === me; });
-    drawHero(); measure();
-  }
-  R.forEach(function (r, i) {
-    var b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = r.name;
-    b.addEventListener('click', function () { me = i; broken = false; fill(); }); $('.picks').appendChild(b);
-    var row = document.createElement('div'); row.className = 'bar-row'; row.innerHTML = '<span></span><i></i><b></b>'; row.firstChild.textContent = r.name; $('[data-bars]').appendChild(row);
+  $$('[data-ask]').forEach(function (b, i) {
+    b.addEventListener('click', function () { press($$('[data-ask]'), function (o) { return o === b; }); $$('[data-answer]').forEach(function (a, k) { a.hidden = k !== i; }); });
   });
-  $('[data-break]').addEventListener('click', function () { broken = !broken; fill(); });
-  $$('[data-by]').forEach(function (b) { b.addEventListener('click', function () { by = b.dataset.by; fill(); }); });
-  $$('[data-ask]').forEach(function (b) { b.addEventListener('click', function () { ask = +b.dataset.ask; fill(); }); });
   $$('[data-tag]').forEach(function (b) {
     b.addEventListener('click', function () {
       var t = b.dataset.tag, c = 0;
@@ -71,44 +24,19 @@
     });
   });
 
-  // ---- hero: raw scatter, then Alabama, then into the pipe ----------------------
-  var hero = $('.hero'), stage = $('.hero__stage'), cv = $('.hero__dots'), cx = cv.getContext('2d'), mouth = $('.hero__mouth');
-  var W = 0, H = 0, N = D.length / 3, born = null, lastP = -1, mx = 0;
-  var rnd = new Float32Array(N * 2); for (var i = 0, s = 7; i < N * 2; i++) { s = (s * 16807) % 2147483647; rnd[i] = s / 2147483647; }
+  // ---- hero: loose skills fall into order, then pour into the pipe -----------------
+  var hero = $('.hero'), stage = $('.hero__stage'), mouth = $('.hero__mouth'), mx = 0, born = null;
+  var words = $$('.w').map(function (el, i) { var r = function (k) { var v = Math.sin((i + 1) * k) * 9999; return v - Math.floor(v); }; return { el: el, a: r(12.9), b: r(78.2), c: r(37.7) }; });
   function drawHero(settle) {
-    if (!W) return;
-    var p = reduce ? 0 : clamp(scrollY / Math.max(1, hero.offsetHeight - innerHeight)); lastP = p;
-    var a = settle === undefined ? 1 : settle, small = W < 861;
-    var mh = small ? H * 0.42 : H * 0.8, mw = mh * 0.633, ox = small ? (W - mw) / 2 : mx - mw / 2, oy = small ? H - mh - 60 : 64 + (H - 64 - 70 - mh) / 2;
-    ox = Math.min(ox, W - mw - 20);
-    var ty = H - 58, k = mh / 1000, r = R[me];
-    cx.clearRect(0, 0, W, H);
-    function at(x, y, i) {
-      var X = ox + x * k, Y = oy + y * k;
-      if (a < 1) { var e = 1 - Math.pow(1 - a, 3); X += (rnd[i * 2] * W - X) * (1 - e); Y += (rnd[i * 2 + 1] * H - Y) * (1 - e); }
-      var t = clamp((p - (1 - y / 1000) * 0.45 - rnd[i * 2] * 0.12) / 0.36);
-      if (t > 0) { X += (mx + (rnd[i * 2 + 1] - 0.5) * 16 - X) * Math.pow(t, 0.8); Y += (ty + 70 * t - Y) * t * t; }
-      return [X, Y, t];
-    }
-    cx.fillStyle = '#0F1D30';
-    for (var g = 0; g < 2; g++) {
-      cx.globalAlpha = g ? 0.85 : 0.42;
-      for (var i = 0; i < N; i++) {
-        var sz = D[i * 3 + 2]; if ((sz > 3) !== !!g) continue;
-        var q = at(D[i * 3], D[i * 3 + 1], i); if (q[2] >= 1) continue;
-        var d = (small ? 0.9 : 1.2) + sz * (small ? 0.16 : 0.24); cx.fillRect(q[0] - d / 2, q[1] - d / 2, d, d);
-      }
-    }
-    cx.globalAlpha = 1;
-    var z = at(r.x, r.y, 0), px = p > 0.02 ? z[0] : ox + r.x * k, py = p > 0.02 ? z[1] : oy + r.y * k;
-    if (a === 1 && z[2] < 1) {
-      cx.fillStyle = cx.strokeStyle = '#1F4FD8'; cx.lineWidth = 2;
-      cx.beginPath(); cx.arc(px, py, 6, 0, 7); cx.fill(); cx.beginPath(); cx.arc(px, py, 13, 0, 7); cx.stroke();
-      if (p < 0.12) {
-        cx.font = '600 15px Geist, sans-serif'; var t = r.name + ', ' + n(r.v[2]) + ' a day', w = cx.measureText(t).width, lx = Math.min(px + 20, W - w - 22);
-        cx.fillRect(lx, py - 15, w + 18, 30); cx.fillStyle = '#FFFFFF'; cx.fillText(t, lx + 9, py + 5);
-      }
-    }
+    var p = reduce ? 0 : clamp(scrollY / Math.max(1, hero.offsetHeight - innerHeight)), a = settle === undefined ? 1 : settle, e = Math.pow(1 - a, 3);
+    var H = stage.clientHeight, n = words.length;
+    words.forEach(function (w, i) {
+      var t = clamp((p - (1 - i / n) * 0.5 - w.a * 0.08) / 0.38), x = (w.b - 0.5) * 420 * e, y = (w.c - 0.5) * 460 * e;
+      x += (mx - w.x) * Math.pow(t, 0.8); y += (H - 40 - w.y) * t * t;
+      var s = 1 - 0.75 * t, f = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ((w.a - 0.5) * 70 * e).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')', o = t > 0.88 ? ((1 - t) / 0.12).toFixed(2) : '1';
+      if (w.f !== f) { w.el.style.transform = f; w.f = f; } if (w.o !== o) { w.el.style.opacity = o; w.o = o; }
+    });
+    $$('.hero__words h2').forEach(function (h, i) { var o = String(1 - clamp((p - 0.42 + i * 0.12) / 0.2)); if (h._o !== o) { h.style.opacity = o; h._o = o; } });
   }
 
   // ---- the pipe ------------------------------------------------------------------
@@ -143,12 +71,12 @@
     if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = targets.length - 1;
     links.forEach(function (a, i) { a.classList.toggle('is-past', i <= cur); if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   }
-  var vw = 0;
   function layout() {
-    var dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; vw = innerWidth;
-    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mx = mid(machines[0]); mouth.style.left = mx + 'px';
-    measure(); if (!born || reduce) drawHero(born ? undefined : reduce ? 1 : 0); else drawHero();
+    var top = stage.getBoundingClientRect();
+    words.forEach(function (w) { w.el.style.transform = 'none'; w.f = ''; });
+    words.forEach(function (w) { var b = w.el.getBoundingClientRect(); w.x = b.left + b.width / 2 - top.left; w.y = b.top + b.height / 2 - top.top; });
+    measure(); drawHero(born || reduce ? undefined : 0);
   }
   var due = false;
   addEventListener('scroll', function () {
@@ -157,7 +85,7 @@
   }, { passive: true });
   if (window.ResizeObserver) new ResizeObserver(function () { layout(); }).observe($('main'));
   addEventListener('resize', layout);
-  fill(); layout();
+  layout();
   if (reduce) born = true;
   else requestAnimationFrame(function go(t) { if (!born) born = t; var a = clamp((t - born) / 1300); if (a < 1 && scrollY < innerHeight) { drawHero(a); requestAnimationFrame(go); } else { born = true; drawHero(); } });
   if (document.fonts) document.fonts.ready.then(layout);
