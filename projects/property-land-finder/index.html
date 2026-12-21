@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Property &amp; Land Finder · Sravanth Potluri</title>
+<meta name="description" content="A single-page map that puts traffic, population, jobs, fuel stations, zoning and flood data together, so a site can be judged in one place.">
+<meta name="theme-color" content="#EDF2E8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='%23F9FAFA' stroke='%2314181D' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='3.5' fill='none' stroke='%23D2381C' stroke-width='2'/%3E%3Cpath d='M11 14.5V27' stroke='%23D2381C' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/scrollcraft.css">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>
+  /* A survey sheet on a light table: quad-map green, overprint magenta, and
+     clear overlays laid on one at a time. Each colour is one layer, everywhere. */
+  :root {
+    --sc-canvas: #EDF2E8; --sc-surface: #FFFFFF; --sc-ink: #17271D; --sc-ink-soft: #4A5C50;
+    --sc-accent: #A3246B; --sc-accent-ink: #FFFFFF; --rule: #C9D5C6; --people: #2E6B44; --fuel: #0F3D8C;
+    --sc-shadow-color: 140 30% 22%; --sc-gutter: clamp(1.25rem, 5vw, 5rem); --tab-bg: #FFFFFF;
+  }
+  body.finder { background: var(--sc-canvas); }
+  .finder .sc-grain { opacity: 0.025; }
+  .vh2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .map { position: relative; aspect-ratio: 950 / 1500; }
+  .lay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .lay--people { mix-blend-mode: normal; }
+
+  /* hero: the overlays go down as you scroll */
+  .hero__stage { height: 100svh; overflow: clip; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: var(--sc-7); padding: 0 var(--sc-gutter); }
+  .hero .p-h1 { max-width: 11ch; font-size: clamp(2.8rem, 1.2rem + 4.6vw, 5.8rem); }
+  .hero .p-lede { max-width: 30ch; }
+  .hero .map { height: min(88svh, 900px); justify-self: center; }
+  .hero .lay--traffic { opacity: clamp(0, calc((var(--sc-p, 0) - 0.14) / 0.16), 1); }
+  .hero .lay--fuel { opacity: clamp(0, calc((var(--sc-p, 0) - 0.42) / 0.16), 1); }
+  .key { list-style: none; margin: var(--sc-5) 0 0; padding: 0; max-width: 430px; border-top: 1px solid var(--sc-ink); }
+  .key li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+  .key b { margin-left: auto; font-family: var(--sc-font-display); font-stretch: 84%; font-weight: 680; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .sw { width: 16px; height: 16px; flex: none; background: var(--people); }
+  .sw--t { background: var(--sc-accent); border-radius: 50%; }
+  .sw--f { background: var(--fuel); }
+
+  /* read a site: the bespoke move */
+  .read-sec { padding: var(--sc-section) var(--sc-gutter); background: #F6F9F3; }
+  .read-sec__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sc-8); align-items: center; }
+  .read-sec .map { width: min(440px, 100%); justify-self: center; cursor: crosshair; touch-action: manipulation; }
+  .pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transition: transform 420ms var(--sc-ease-out); }
+  .pin::before { content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid var(--sc-ink); border-radius: 50%; background: rgb(255 255 255 / 0.55); box-shadow: 0 0 0 2px #FFFFFF; }
+  .pick { display: grid; gap: 6px; max-width: 420px; margin: var(--sc-5) 0; }
+  .pick label { font-size: 15px; color: var(--sc-ink-soft); }
+  .pick select { min-height: 48px; padding: 0 12px; border: 1px solid var(--sc-ink); border-radius: var(--r-2); background: #FFFFFF; color: var(--sc-ink); font: inherit; font-size: 17px; }
+  .site { margin: 0; border-top: 2px solid var(--sc-ink); }
+  .site div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+  .site dt { font-size: 16px; color: var(--sc-ink-soft); }
+  .site dd { margin: 0; font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 700; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem); line-height: 1; font-variant-numeric: tabular-nums; }
+  .site i { grid-column: 1 / -1; height: 5px; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); transition: transform 420ms var(--sc-ease-out); }
+  .fine { margin: var(--sc-4) 0 0; font-size: 14px; line-height: 1.5; color: var(--sc-ink-soft); max-width: 62ch; }
+
+  /* pipeline */
+  .pipe__stage { height: 100svh; overflow: clip; display: grid; align-content: center; gap: var(--sc-6); padding: 0 var(--sc-gutter); }
+  .pipe__stage > * { width: 100%; max-width: var(--sc-maxw); margin: 0 auto; }
+  .pipe table { border-collapse: collapse; }
+  .pipe th, .pipe td { padding: 15px 10px; border-bottom: 1px solid var(--rule); text-align: center; }
+  .pipe thead th { border-bottom: 2px solid var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 80%; font-weight: 660; font-size: 15px; }
+  .pipe tr > :first-child { text-align: left; padding-left: 0; }
+  .pipe tr > :last-child { text-align: right; padding-right: 0; }
+  .pipe tbody th { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: 19px; }
+  .pipe small { display: block; font-family: var(--sc-font-text); font-weight: 450; font-size: 15px; color: var(--sc-ink-soft); }
+  .pipe .n { font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--sc-accent); }
+  .guard { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: var(--sc-t-xl); line-height: 1.15; letter-spacing: -0.02em; }
+
+  /* agents and build notes */
+  .more { padding: var(--sc-section) var(--sc-gutter); background: #F6F9F3; }
+  .more__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--sc-8); align-items: start; }
+  .tools { list-style: none; margin: var(--sc-5) 0 0; padding: 0; border-top: 1px solid var(--sc-ink); }
+  .tools li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+  .tools code { font-size: 15px; color: var(--sc-accent); }
+  .notes { background: #FFFFFF; border: 1px solid var(--rule); padding: 26px 28px; }
+  .notes h3 { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 680; font-size: 20px; }
+  .notes dl { margin: 0; display: grid; gap: 14px; }
+  .notes dt { font-weight: 620; font-size: 15px; }
+  .notes dd { margin: 2px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--sc-ink-soft); }
+
+  @media (max-width: 860px) {
+    .hero__stage { grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--sc-4); padding-top: 64px; }
+    .hero .map { height: 44svh; order: 2; }
+    .hero .p-h1 { max-width: none; font-size: 2.5rem; margin-bottom: var(--sc-3); }
+    .hero .p-lede { font-size: 1.1rem; margin-bottom: var(--sc-2); }
+    .hero .p-meta { display: none; }
+    .key { margin-top: var(--sc-3); }
+    .key li { padding: 5px 0; font-size: 14.5px; }
+    .key b { font-size: 17px; }
+    .read-sec__wrap, .more__wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
+    .read-sec .map { width: min(300px, 82vw); }
+    .pipe__stage { gap: var(--sc-4); padding-top: 56px; }
+    .pipe th, .pipe td { padding: 10px 4px; }
+    .pipe thead th { font-size: 12px; }
+    .pipe tbody th { font-size: 16px; }
+    .pipe small { font-size: 13px; }
+    .pipe .n { font-size: 17px; }
+    .dot { width: 14px; height: 14px; }
+    .tools li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  }
+</style>
+</head>
+<body class="project finder">
+<a class="skip" href="#close">Skip to the end</a>
+<div class="sc-grain" aria-hidden="true"></div>
+<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the drawing <small>Routes</small></a>
+<a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
+
+<main>
+  <!-- 1. the overlays go down one at a time -->
+  <section class="hero" data-sc-act="pin" data-sc-span="2.2" aria-labelledby="finder-h">
+    <div class="hero__stage" data-sc-stage>
+      <div data-sc-cue="0 0.98 0 0.08">
+        <h1 class="p-h1" id="finder-h">Birmingham Property &amp; Land Finder</h1>
+        <p class="p-lede">Everything you check before buying land, on one page.</p>
+        <p class="p-meta">Python · JavaScript · Public data · MCP</p>
+        <ul class="key">
+          <li><i class="sw"></i>Census tracts, by population<b>1,435</b></li>
+          <li data-sc-cue="0.14 1 0.18 0"><i class="sw sw--t"></i>Daily traffic counts<b>22,054</b></li>
+          <li data-sc-cue="0.42 1 0.27 0"><i class="sw sw--f"></i>Fuel stations<b>2,390</b></li>
+        </ul>
+      </div>
+      <div class="map" role="img" aria-label="Map of Alabama shaded by population, overlaid with traffic counts and fuel stations."><img class="lay lay--base" src="../../assets/atlas/base.webp" width="950" height="1500" alt=""><img class="lay lay--people" src="../../assets/atlas/people.webp" width="950" height="1500" alt=""><img class="lay lay--traffic" src="../../assets/atlas/traffic.webp" width="950" height="1500" alt=""><img class="lay lay--fuel" src="../../assets/atlas/fuel.webp" width="950" height="1500" alt=""></div>
+    </div>
+  </section>
+
+  <!-- 2. the bespoke move: read a site yourself -->
+  <section class="read-sec" data-sc-act="flow" aria-labelledby="read-h">
+    <div class="read-sec__wrap">
+      <div class="map" data-map><img class="lay lay--base" src="../../assets/atlas/base.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--people" src="../../assets/atlas/people.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--traffic" src="../../assets/atlas/traffic.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--fuel" src="../../assets/atlas/fuel.webp" width="950" height="1500" alt="" loading="lazy"><span class="pin" data-pin aria-hidden="true"></span></div>
+      <div>
+        <h2 class="p-h2" id="read-h">Pick a place and read it.</h2>
+        <p class="p-body">A client needed land for a commercial project. The first version of this map covered the Birmingham area, cut the time it took to check a site, and he used it to find 5 to 6 properties that suited him. Try the same idea on any of 594 Alabama places.</p>
+        <div class="pick"><label for="place">Choose a place, or tap the map</label><select id="place"></select></div>
+        <dl class="site">
+          <div style="--c:var(--people)"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd><i></i></div>
+          <div style="--c:var(--people)"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd><i></i></div>
+          <div style="--c:var(--fuel)"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd><i></i></div>
+          <div style="--c:var(--sc-accent)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd><i></i></div>
+        </dl>
+        <p class="vh2" aria-live="polite" data-say></p>
+        <p class="fine">Each bar shows where the place ranks among the 594. Residents and jobs are summed for census tracts centred within 10 miles. Sources: Census ACS 2020-24 and LODES 2024, Alabama DOT 2025, OpenStreetMap contributors.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. how the data gets there -->
+  <section class="pipe" data-sc-act="pin" data-sc-span="2" aria-labelledby="pipe-h">
+    <div class="pipe__stage" data-sc-stage>
+      <h2 class="p-h2" id="pipe-h">Four public sources, checked before they reach the map.</h2>
+      <table>
+        <thead><tr><th scope="col">Source</th><th scope="col">Extract</th><th scope="col">Transform</th><th scope="col">Validate</th><th scope="col">Load</th><th scope="col">Records</th></tr></thead>
+        <tbody><tr><th scope="row">Alabama DOT<small>Daily traffic counts</small></th><td><span class="dot" data-sc-cue="0.10 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.26 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.42 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.58 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">22,054</td></tr><tr><th scope="row">OpenStreetMap<small>Fuel stations</small></th><td><span class="dot" data-sc-cue="0.13 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.29 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.45 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.61 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">2,390</td></tr><tr><th scope="row">U.S. Census<small>Residents by tract</small></th><td><span class="dot" data-sc-cue="0.16 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.32 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.48 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.64 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">1,435</td></tr><tr><th scope="row">U.S. Census<small>Jobs by workplace</small></th><td><span class="dot" data-sc-cue="0.19 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.35 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.51 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.67 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">1,433</td></tr></tbody>
+      </table>
+      <p class="guard" data-sc-cue="0.72 1 0.4 0">If a check fails, the last good file stays in place.</p>
+    </div>
+  </section>
+
+  <!-- 4. agents, and the honest notes -->
+  <section class="more" data-sc-act="flow" aria-labelledby="more-h">
+    <div class="more__wrap">
+      <div data-sc-in>
+        <h2 class="p-h2" id="more-h">An AI agent can read it too.</h2>
+        <p class="p-body">The same data sits behind an MCP server, packaged as a plugin with a site-screening skill. An agent can look up a place, weigh it, and compare it with others.</p>
+        <ul class="tools"><li><code>find_place</code><span>Turns a name into a point on the map</span></li><li><code>people_and_jobs</code><span>Residents and jobs around that point</span></li><li><code>traffic_near</code><span>The nearest daily traffic counts</span></li><li><code>fuel_near</code><span>Fuel stations within a radius</span></li><li><code>zoning_at</code><span>The zoning district, where it is mapped</span></li><li><code>compare_sites</code><span>Puts several sites side by side</span></li></ul>
+      </div>
+      <aside class="notes" aria-labelledby="notes-h" data-sc-in>
+        <h3 id="notes-h">Build notes</h3>
+        <dl>
+          <div><dt>Statewide</dt><dd>Population, jobs, traffic and fuel stations cover all of Alabama.</dd></div>
+          <div><dt>Birmingham area only</dt><dd>Zoning, for parts of 27 jurisdictions, and flood shading.</dd></div>
+          <div><dt>Private</dt><dd>The client’s own locations and paid listings are not in this version.</dd></div>
+          <div><dt>Built with</dt><dd>Python and JavaScript, with Codex and ChatGPT as development tools.</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 5. the close -->
+  <section class="close-act" id="close" data-sc-act="pin" data-sc-span="1.2" aria-labelledby="close-h">
+    <div data-sc-stage class="close">
+      <div class="close__inner">
+        <h2 class="p-h2" id="close-h" data-sc-cue="0 1 0 0">One page instead of many tabs.</h2>
+        <div data-sc-cue="0 1 0 0">
+          <p class="p-body">The map is a first screen. Zoning, flood status and price still get confirmed with the people who hold the records.</p>
+          <div class="close__row">
+            <a class="btn btn--solid" href="../../index.html#routes">Back to the drawing</a>
+            <a class="btn" href="../../index.html#contact">Get in touch</a>
+          </div>
+          <a class="close__next" href="../deepfake-defender/index.html">
+            <span class="kicker">Next project</span>
+            <span class="close__next-name">Deepfake Defender <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+          </a>
+        </div>
+      </div>
+      <footer class="close__foot">
+        <span>Sravanth Potluri · 2026</span>
+        <a href="../agentic-router/index.html">Previous: Agentic Router</a>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<script src="../../assets/scrollcraft.js"></script>
+<script src="../../assets/atlas/places.js"></script>
+<script>
+  var sc = ScrollCraft.mount(document.body);
+  // The engine ignores a resize that changes only the height at phone widths,
+  // because a phone's URL bar does that all the time. A desktop window dragged
+  // narrow is not a phone: follow its height too.
+  (function () {
+    var w = innerWidth, mouse = matchMedia('(hover: hover) and (pointer: fine)');
+    addEventListener('resize', function () {
+      if (innerWidth === w && w <= 860 && mouse.matches) { sc.layout(); sc.read(); }
+      w = innerWidth;
+    });
+  })();
+  // Read a site: every figure comes from the project's public data files.
+  (function () {
+    var P = window.ATLAS_PLACES, sel = document.getElementById('place'), map = document.querySelector('[data-map]');
+    var pin = document.querySelector('[data-pin]'), say = document.querySelector('[data-say]');
+    var cells = [].slice.call(document.querySelectorAll('[data-v]'));
+    var sorted = {};
+    cells.forEach(function (c) { var k = +c.dataset.v; sorted[k] = P.map(function (p) { return p[k]; }); });
+    P.forEach(function (p, i) { sel.add(new Option(p[0], i)); });
+    function show(i, speak) {
+      var p = P[i];
+      sel.value = i;
+      pin.style.transform = 'translate(' + p[1] / 10 + '%,' + p[2] / 10 + '%)';
+      cells.forEach(function (c) {
+        var k = +c.dataset.v, v = p[k];
+        c.textContent = k === 6 && !v ? 'No count' : v.toLocaleString('en-US');
+        c.nextElementSibling.style.setProperty('--v', v ? sorted[k].filter(function (o) { return o <= v; }).length / P.length : 0);
+      });
+      if (speak) say.textContent = p[0] + ': ' + p[3].toLocaleString('en-US') + ' residents, ' + p[4].toLocaleString('en-US') + ' jobs and ' + p[5] + ' fuel stations within 10 miles.';
+    }
+    sel.addEventListener('change', function () { show(+sel.value, true); });
+    map.addEventListener('click', function (e) {
+      var r = map.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 950, y = (e.clientY - r.top) / r.height * 1500, best = 0, d = 1e9;
+      P.forEach(function (p, i) { var q = Math.pow(p[1] * .95 - x, 2) + Math.pow(p[2] * 1.5 - y, 2); if (q < d) { d = q; best = i; } });
+      show(best, true);
+    });
+    show(P.findIndex(function (p) { return p[0] === 'Birmingham'; }), false);
+  })();
+</script>
+</body>
+</html>

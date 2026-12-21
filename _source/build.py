@@ -519,7 +519,7 @@ def plate_decisions():
 # --------------------------------------------------------------- ROUTES --
 ROUTES = [
     ("router", "AI SYSTEMS", 150),
-    ("medicare", "DATA &amp; ANALYTICS", 270),
+    ("finder", "DATA &amp; ANALYTICS", 270),
     ("deepfake", "ML &amp; VISION", 390),
     ("secure", "CLOUD &amp; SECURITY", 510),
 ]

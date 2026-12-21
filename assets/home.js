@@ -398,7 +398,7 @@
   }
 
   // ---- routing ------------------------------------------------------------
-  // [Agentic Router, Medicare Part D, Deepfake Defender, Secure File-Sharing]
+  // [Agentic Router, Property & Land Finder, Deepfake Defender, Secure File-Sharing]
   var WEIGHTS = {
     1: [0.2, 0.0, 0.6, 0.2],   // Signal
     2: [0.0, 0.5, 0.0, 0.5],   // Enterprise
@@ -406,8 +406,8 @@
     4: [0.3, 0.0, 0.7, 0.0],   // Models
     5: [0.9, 0.0, 0.1, 0.0]    // Decisions
   };
-  var ROUTES = ['router', 'medicare', 'deepfake', 'secure'];
-  var PROJECT = ['Agentic Router', 'Medicare Part D', 'Deepfake Defender', 'Secure File-Sharing'];
+  var ROUTES = ['router', 'finder', 'deepfake', 'secure'];
+  var PROJECT = ['Agentic Router', 'Property & Land Finder', 'Deepfake Defender', 'Secure File-Sharing'];
   var routeSheet = sheets[NS - 1];
   var routePaths = ROUTES.map(function (r) { return routeSheet.querySelector('.r--route[data-route="' + r + '"]'); });
   var portRings = ROUTES.map(function (r) { return routeSheet.querySelector('.port-ring[data-route="' + r + '"]'); });
