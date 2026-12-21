@@ -1,270 +1,199 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Property &amp; Land Finder · Sravanth Potluri</title>
-<meta name="description" content="A single-page map that puts traffic, population, jobs, fuel stations, zoning and flood data together, so a site can be judged in one place.">
-<meta name="theme-color" content="#EEF1F2">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='%23F9FAFA' stroke='%2314181D' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='3.5' fill='none' stroke='%23D2381C' stroke-width='2'/%3E%3Cpath d='M11 14.5V27' stroke='%23D2381C' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="description" content="One real traffic record followed from raw text to a checked answer: how AI agents and I built a single map for choosing land in Alabama.">
+<meta name="theme-color" content="#F2F5F8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230F1D30'/%3E%3Cpath d='M9 0v11a5 5 0 0 0 5 5h4a5 5 0 0 1 5 5v11' fill='none' stroke='%237FA8FF' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/scrollcraft.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/project.css">
-<style>
-  /* The homepage's own palette: drafting paper, ink and the red line. Grey is
-     people, red is traffic, ink is fuel. */
-  :root {
-    --sc-canvas: #EEF1F2; --sc-surface: #F9FAFA; --sc-ink: #14181D; --sc-ink-soft: #4E5964;
-    --sc-accent: #D2381C; --sc-accent-ink: #FFFFFF; --rule: #CFD5D9; --alt: #F9FAFA;
-    --people: #7C8893; --traffic: #D2381C; --fuel: #14181D;
-    --sc-shadow-color: 210 20% 25%; --sc-gutter: clamp(1.25rem, 5vw, 5rem); --tab-bg: #F9FAFA;
-  }
-  body.finder { background: var(--sc-canvas); }
-  .finder .sc-grain { opacity: 0.025; }
-  .vh2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-  .map { position: relative; aspect-ratio: 950 / 1500; }
-  .lay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-  /* hero: the overlays go down as you scroll */
-  .hero__stage { height: 100svh; overflow: clip; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: var(--sc-7); padding: 0 var(--sc-gutter); }
-  .hero .p-h1 { max-width: 11ch; font-size: clamp(2.8rem, 1.2rem + 4.6vw, 5.8rem); }
-  .hero .p-lede { max-width: 30ch; }
-  .hero .map { height: min(88svh, 900px); justify-self: center; }
-  .hero .lay--traffic { opacity: clamp(0, calc((var(--sc-p, 0) - 0.14) / 0.16), 1); }
-  .hero .lay--fuel { opacity: clamp(0, calc((var(--sc-p, 0) - 0.42) / 0.16), 1); }
-  .key { list-style: none; margin: var(--sc-5) 0 0; padding: 0; max-width: 430px; border-top: 1px solid var(--sc-ink); }
-  .key li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
-  .key b { margin-left: auto; font-family: var(--sc-font-display); font-stretch: 84%; font-weight: 680; font-size: 20px; font-variant-numeric: tabular-nums; }
-  .sw { width: 16px; height: 16px; flex: none; background: var(--people); }
-  .sw--t { background: var(--traffic); border-radius: 50%; }
-  .sw--f { background: var(--fuel); }
-
-  /* read a site: the bespoke move */
-  .read-sec { overflow-x: clip; padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
-  .read-sec__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sc-8); align-items: center; }
-  .read-sec .map { width: min(440px, 100%); justify-self: center; cursor: crosshair; touch-action: manipulation; }
-  .pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transition: transform 420ms var(--sc-ease-out); }
-  .pin::before { content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid var(--sc-ink); border-radius: 50%; background: rgb(255 255 255 / 0.55); box-shadow: 0 0 0 2px #FFFFFF; }
-  .pick { display: grid; gap: 6px; max-width: 420px; margin: var(--sc-5) 0; }
-  .pick label { font-size: 15px; color: var(--sc-ink-soft); }
-  .pick select { min-height: 48px; padding: 0 12px; border: 1px solid var(--sc-ink); border-radius: var(--r-2); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-size: 17px; }
-  .site { margin: 0; border-top: 2px solid var(--sc-ink); }
-  .site div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); }
-  .site dt { font-size: 16px; color: var(--sc-ink-soft); }
-  .site dd { margin: 0; font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 700; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem); line-height: 1; font-variant-numeric: tabular-nums; }
-  .site div::after { content: ""; grid-column: 1 / -1; height: 5px; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); transition: transform 420ms var(--sc-ease-out); }
-  .fine { margin: var(--sc-4) 0 0; font-size: 14px; line-height: 1.5; color: var(--sc-ink-soft); max-width: 62ch; }
-
-  /* pipeline */
-  .pipe__stage { height: 100svh; overflow: clip; display: grid; align-content: center; gap: var(--sc-6); padding: 0 var(--sc-gutter); }
-  .pipe__stage > * { width: 100%; max-width: var(--sc-maxw); margin: 0 auto; }
-  .pipe table { border-collapse: collapse; }
-  .pipe th, .pipe td { padding: 15px 10px; border-bottom: 1px solid var(--rule); text-align: center; }
-  .pipe thead th { border-bottom: 2px solid var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 80%; font-weight: 660; font-size: 15px; }
-  .pipe tr > :first-child { text-align: left; padding-left: 0; }
-  .pipe tr > :last-child { text-align: right; padding-right: 0; }
-  .pipe tbody th { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: 19px; }
-  .pipe small { display: block; font-family: var(--sc-font-text); font-weight: 450; font-size: 15px; color: var(--sc-ink-soft); }
-  .pipe .n { font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; }
-  .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--sc-accent); }
-  .guard { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: var(--sc-t-xl); line-height: 1.15; letter-spacing: -0.02em; }
-
-  /* one record */
-  .follow { padding: var(--sc-section) var(--sc-gutter); }
-  .follow__wrap { max-width: var(--sc-maxw); margin: 0 auto; }
-  .follow__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-8); margin-top: var(--sc-6); }
-  .picks { display: flex; flex-wrap: wrap; gap: 8px; }
-  .picks button { min-height: 44px; padding: 0 15px; border: 1px solid #8D979F; border-radius: var(--r-2); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-size: 15.5px; cursor: pointer; }
-  .picks [aria-pressed="true"] { background: var(--sc-ink); border-color: var(--sc-ink); color: #FFFFFF; }
-  .checks { list-style: none; margin: 14px 0 0; padding: 0; }
-  .checks li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 16px; }
-  .checks b { font-size: 15px; font-variant-numeric: tabular-nums; }
-  .mark { width: 24px; height: 24px; border-radius: 50%; background: var(--sc-ink); } .mark svg { display: block; width: 100%; height: 100%; }
-  .mark path { fill: none; stroke: #FFFFFF; stroke-width: 2.2; } .no, .is-bad .ok { display: none; } .is-bad .no { display: block; }
-  .is-bad .mark { background: var(--sc-accent); } .is-bad b { color: #B32C13; }
-  .verdict { margin: 0 0 16px; padding: 14px 16px; background: #DDE3E7; font-weight: 560; min-height: 5em; } .verdict.is-held { background: #F9DDD6; color: #7E1D0B; }
-  .follow .p-h3 + .picks { margin-top: 14px; }
-  .call { margin: 20px 0 0; font-size: 15px; color: var(--sc-ink-soft); } .call code { font-size: 14px; color: var(--sc-ink); overflow-wrap: anywhere; }
-  .answer { margin: 14px 0 0; min-height: 5.4em; font-family: var(--sc-font-display); font-stretch: 90%; font-weight: 580; font-size: var(--sc-t-xl); line-height: 1.25; letter-spacing: -0.01em; }
-
-  /* agents and build notes */
-  .more { padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
-  .more__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--sc-8); align-items: start; }
-  .tools { list-style: none; margin: var(--sc-5) 0 0; padding: 0; border-top: 1px solid var(--sc-ink); }
-  .tools li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
-  .tools code { font-size: 15px; color: var(--sc-accent); }
-  .notes { background: var(--sc-surface); border: 1px solid var(--rule); padding: 26px 28px; }
-  .notes h3 { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 680; font-size: 20px; }
-  .notes dl { margin: 0; display: grid; gap: 14px; }
-  .notes dt { font-weight: 620; font-size: 15px; }
-  .notes dd { margin: 2px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--sc-ink-soft); }
-
-  @media (max-width: 860px) {
-    .hero__stage { grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--sc-4); padding-top: 64px; }
-    .hero .map { height: 44svh; order: 2; }
-    .hero .p-h1 { max-width: none; font-size: 2.5rem; margin-bottom: var(--sc-3); }
-    .hero .p-lede { font-size: 1.1rem; margin-bottom: var(--sc-2); }
-    .hero .p-meta { display: none; }
-    .key { margin-top: var(--sc-3); }
-    .key li { padding: 5px 0; font-size: 14.5px; }
-    .key b { font-size: 17px; }
-    .read-sec__wrap, .more__wrap, .follow__two { grid-template-columns: minmax(0, 1fr); gap: var(--sc-6); }
-    .read-sec .map { width: min(300px, 82vw); }
-    .pipe__stage { gap: var(--sc-4); padding-top: 56px; }
-    .pipe th, .pipe td { padding: 10px 4px; }
-    .pipe thead th { font-size: 12px; }
-    .pipe tbody th { font-size: 16px; }
-    .pipe small { font-size: 13px; }
-    .pipe .n { font-size: 17px; }
-    .dot { width: 14px; height: 14px; }
-    .tools li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  }
-</style>
+<link rel="stylesheet" href="../../assets/pipe.css">
+<script>document.documentElement.classList.replace('no-js', 'js');</script>
 </head>
-<body class="project finder">
-<a class="skip" href="#close">Skip to the end</a>
-<div class="sc-grain" aria-hidden="true"></div>
-<nav aria-label="Site">
-<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the pipeline <small>Projects</small></a>
-<a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
-</nav>
-
+<body class="home">
+<a class="skip" href="#out">Skip to what came out</a>
+<header class="bar">
+  <a class="bar__back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Sravanth Potluri</a>
+  <nav class="bar__nav" aria-label="Pipeline"><ol><li><a href="#source">Source</a></li><li><a href="#check">Check</a></li><li><a href="#model">Model</a></li><li><a href="#show">Compare</a></li><li><a href="#agent">Agent</a></li><li><a href="#out">The map</a></li></ol></nav>
+  <a class="btn btn--solid" href="../../index.html#contact">Get in touch</a>
+</header>
 <main>
-  <!-- 1. the overlays go down one at a time -->
-  <section class="hero" data-sc-act="pin" data-sc-span="2.2" aria-labelledby="finder-h">
-    <div class="hero__stage" data-sc-stage>
-      <div data-sc-cue="0 0.98 0 0.08">
-        <h1 class="p-h1" id="finder-h">Birmingham Property &amp; Land Finder</h1>
-        <p class="p-lede">Everything you check before buying land, on one page.</p>
-        <p class="p-meta">Python · JavaScript · Public data · MCP</p>
-        <ul class="key">
-          <li><i class="sw"></i>Census tracts, by population<b>1,435</b></li>
-          <li data-sc-cue="0.14 1 0.18 0"><i class="sw sw--t"></i>Daily traffic counts<b>22,054</b></li>
-          <li data-sc-cue="0.42 1 0.27 0"><i class="sw sw--f"></i>Fuel stations<b>2,390</b></li>
-        </ul>
+  <section class="hero" id="overview" aria-labelledby="overview-h">
+    <div class="hero__stage">
+      <canvas class="hero__dots" aria-hidden="true"></canvas>
+      <div class="hero__copy">
+        <h1 id="overview-h">Property &amp; Land Finder</h1>
+        <p class="hero__lede">AI agents built the pipelines with me, so choosing land takes one page.</p>
+        <p class="hero__sub">Those dots are real traffic counts from across Alabama. Pick one and follow it through.</p>
+        <div class="picks" role="group" aria-label="Choose a record to follow"></div>
       </div>
-      <div class="map" role="img" aria-label="Map of Alabama shaded by population, overlaid with traffic counts and fuel stations."><img class="lay lay--base" src="../../assets/atlas/base.webp" width="950" height="1500" alt=""><img class="lay lay--people" src="../../assets/atlas/people.webp" width="950" height="1500" alt=""><img class="lay lay--traffic" src="../../assets/atlas/traffic.webp" width="950" height="1500" alt=""><img class="lay lay--fuel" src="../../assets/atlas/fuel.webp" width="950" height="1500" alt=""></div>
+      <svg class="hero__mouth" aria-hidden="true" viewBox="0 0 120 70"><path d="M0 0L46 52V70H74V52L120 0"/></svg>
     </div>
   </section>
-
-  <!-- 2. the bespoke move: read a site yourself -->
-  <section class="read-sec" data-sc-act="flow" aria-labelledby="read-h">
-    <div class="read-sec__wrap">
-      <div class="map" data-map><img class="lay lay--base" src="../../assets/atlas/base.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--people" src="../../assets/atlas/people.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--traffic" src="../../assets/atlas/traffic.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay lay--fuel" src="../../assets/atlas/fuel.webp" width="950" height="1500" alt="" loading="lazy"><span class="pin" data-pin aria-hidden="true"></span></div>
+  <div class="leg leg--first" data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> raw text</span></div>
+  <section class="station station--right " id="source" aria-labelledby="source-h">
+    <div class="story">
+      <h2 class="h2" id="source-h">It arrives as someone else’s mess.</h2>
+      <p>A client needed land for a commercial project. What he had to know was public, but scattered: traffic in one place, population and jobs in another, zoning and flood maps somewhere else again.</p><p>I directed AI agents to build the pipelines that go and collect it. This is one row, exactly as untidy as it comes.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">What arrived</p>
+      <pre class="raw" tabindex="0" aria-label="The raw record"><code data-raw></code></pre>
+      <p class="m-note">One row from Alabama DOT’s public traffic service, shortened.</p>
+    </div>
+  </section>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> raw text</span></div>
+  <section class="station station--left " id="check" aria-labelledby="check-h">
+    <div class="story">
+      <h2 class="h2" id="check-h">Every record has to earn its place.</h2>
+      <p>The agents wrote the code. I set the rules it has to keep: a count must be possible, a point must be in Alabama, and the road must have a history.</p><p>If a check fails, the bad data never reaches the map. Go on, try to get one past it.</p><button class="btn" type="button" data-break aria-pressed="false">Send a broken record</button>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">Checks</p>
+      <ul class="checks"><li data-check="range" style="--n:0"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Count is between 1 and 400,000</span><b data-val="range"></b></li><li data-check="place" style="--n:1"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Point falls inside Alabama</span><b data-val="place"></b></li><li data-check="year" style="--n:2"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Reading is from 2025</span><b data-val="year"></b></li><li data-check="past" style="--n:3"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Same road was counted in 2023 and 2024</span><b data-val="past"></b></li></ul>
+      <p class="verdict" data-verdict aria-live="polite"></p>
+    </div>
+  </section>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> checked</span></div>
+  <section class="station station--right " id="model" aria-labelledby="model-h">
+    <div class="story">
+      <h2 class="h2" id="model-h">Then it finds its place.</h2>
+      <p>A traffic count means little alone. Tied to a place and a year, it can sit beside the people who live there, the jobs nearby and the stations on the road.</p>
+    </div>
+    <div class="machine" data-machine>
+      <div class="tables">
+        <table class="t t--place"><caption>place</caption><tbody><tr><th scope="row">place_id</th><td data-rec="pid"></td></tr><tr><th scope="row">name</th><td data-rec="name"></td></tr><tr><th scope="row">lat, lng</th><td data-rec="ll"></td></tr></tbody></table>
+        <span class="join" aria-hidden="true"></span>
+        <table class="t t--count"><caption>traffic_count</caption><thead><tr><th scope="col">place_id</th><th scope="col">year</th><th scope="col">vehicles</th></tr></thead><tbody data-rows></tbody></table>
+      </div>
+      <p class="m-note">A small model to show the idea, not a production schema.</p>
+    </div>
+  </section>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> placed</span></div>
+  <section class="station station--left " id="show" aria-labelledby="show-h">
+    <div class="story">
+      <h2 class="h2" id="show-h">Now it can be compared.</h2>
+      <p>The point was never to show everything. It was to show only what decides a site, in one view, so two places can be weighed side by side.</p>
+    </div>
+    <div class="machine" data-machine>
+      <div class="dash">
+        <div class="kpi"><p class="kpi__n" data-rec="now"></p><p>vehicles a day, 2025</p></div>
+        <div class="kpi"><p class="kpi__n" data-rec="change"></p><p>since 2023</p></div>
+        <div class="kpi"><p class="kpi__n" data-rec="rank"></p><p>of 22,054 counts in Alabama</p></div>
+        <div class="bars" data-bars></div>
+        <div class="seg" role="group" aria-label="Compare the five roads by"><button type="button" data-by="now" aria-pressed="true">Vehicles</button><button type="button" data-by="truck" aria-pressed="false">Truck share</button></div>
+      </div>
+    </div>
+  </section>
+  <div class="leg leg--dusk" data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> compared</span></div>
+  <section class="station station--right station--night" id="agent" aria-labelledby="agent-h">
+    <div class="story">
+      <h2 class="h2" id="agent-h">And an AI agent can ask it anything.</h2>
+      <p>The same data sits behind an MCP server, packaged as a plugin with a site-screening skill. An agent can look up a place, weigh it, and compare it with others.</p><p>So the agents that built the pipelines can also use them.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">Ask about this road</p>
+      <div class="asks" role="group" aria-label="Questions"><button type="button" data-ask="0" aria-pressed="true">How busy is it?</button><button type="button" data-ask="1" aria-pressed="false">Is traffic growing?</button><button type="button" data-ask="2" aria-pressed="false">How many are trucks?</button></div>
+      <ol class="trace"><li style="--n:0"><span>Calls</span><code data-call></code></li><li style="--n:1"><span>Gets</span><code data-got></code></li><li style="--n:2"><span>Checks</span><em>The figure matches the saved record.</em></li></ol>
+      <p class="answer" data-answer aria-live="polite"></p>
+      <p class="m-note">A scripted example. The tool and the figures are real.</p>
+    </div>
+  </section>
+  <div class="leg leg--night" data-leg aria-hidden="true"><svg></svg><span class="packet"><b data-rec="now"></b> answered</span></div>
+  <section class="after after--white" id="out" aria-labelledby="out-h">
+    <div class="after__two">
+      <div class="map-clip"><div class="map" data-map><img class="lay" src="../../assets/atlas/base.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay" src="../../assets/atlas/people.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay" src="../../assets/atlas/traffic.webp" width="950" height="1500" alt="" loading="lazy"><img class="lay" src="../../assets/atlas/fuel.webp" width="950" height="1500" alt="" loading="lazy"><span class="pin" data-pin aria-hidden="true"></span></div></div>
       <div>
-        <h2 class="p-h2" id="read-h">Pick a place and read it.</h2>
-        <p class="p-body">A client needed land for a commercial project. The first version of this map covered the Birmingham area, cut the time it took to check a site, and he used it to find 5 to 6 properties that suited him. Try the same idea on any of 594 Alabama places.</p>
+        <h2 class="h2" id="out-h">One map, only what matters.</h2>
+        <p>The first version covered the Birmingham area. It cut the time it took to check a site, and the client used it to find 5 to 6 properties that suited him. This public version covers all of Alabama. Try any of 594 places.</p>
         <div class="pick"><label for="place">Choose a place, or tap the map</label><select id="place"></select></div>
         <dl class="site">
-          <div style="--c:var(--people)"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd></div>
-          <div style="--c:var(--people)"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd></div>
-          <div style="--c:var(--fuel)"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd></div>
-          <div style="--c:var(--traffic)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd></div>
+          <div style="--c:#4E6A94"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd></div>
+          <div style="--c:#4E6A94"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd></div>
+          <div style="--c:#0F1D30"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd></div>
+          <div style="--c:#1F4FD8"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd></div>
         </dl>
-        <p class="vh2" aria-live="polite" data-say></p>
+        <p class="vh" aria-live="polite" data-say></p>
         <p class="fine">Each bar shows where the place ranks among the 594. Residents and jobs are summed for census tracts centred within 10 miles. Sources: Census ACS 2020-24 and LODES 2024, Alabama DOT 2025, OpenStreetMap contributors.</p>
       </div>
     </div>
+    <dl class="notes"><div><dt>All of Alabama</dt><dd>Population, jobs, traffic and fuel stations. Zoning, for parts of 27 jurisdictions, and flood shading cover the Birmingham area only.</dd></div><div><dt>Kept private</dt><dd>The client’s own locations and the paid listings are not in this version.</dd></div><div><dt>Built with</dt><dd>Python and JavaScript, with Codex and ChatGPT as development tools.</dd></div></dl>
   </section>
 
-  <!-- 3. how the data gets there -->
-  <section class="pipe" data-sc-act="pin" data-sc-span="2" aria-labelledby="pipe-h">
-    <div class="pipe__stage" data-sc-stage>
-      <h2 class="p-h2" id="pipe-h">Four public sources, checked before they reach the map.</h2>
-      <table>
-        <thead><tr><th scope="col">Source</th><th scope="col">Extract</th><th scope="col">Transform</th><th scope="col">Validate</th><th scope="col">Load</th><th scope="col">Records</th></tr></thead>
-        <tbody><tr><th scope="row">Alabama DOT<small>Daily traffic counts</small></th><td><span class="dot" data-sc-cue="0.10 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.26 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.42 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.58 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">22,054</td></tr><tr><th scope="row">OpenStreetMap<small>Fuel stations</small></th><td><span class="dot" data-sc-cue="0.13 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.29 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.45 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.61 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">2,390</td></tr><tr><th scope="row">U.S. Census<small>Residents by tract</small></th><td><span class="dot" data-sc-cue="0.16 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.32 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.48 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.64 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">1,435</td></tr><tr><th scope="row">U.S. Census<small>Jobs by workplace</small></th><td><span class="dot" data-sc-cue="0.19 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.35 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.51 1 0.12 0"></span><span class="vh2">done</span></td><td><span class="dot" data-sc-cue="0.67 1 0.12 0"></span><span class="vh2">done</span></td><td class="n">1,433</td></tr></tbody>
-      </table>
-      <p class="guard" data-sc-cue="0.72 1 0.4 0">If a check fails, the last good file stays in place.</p>
-    </div>
-  </section>
-
-  <!-- 4. one real record, end to end -->
-  <section class="follow" data-sc-act="flow" aria-labelledby="follow-h">
-    <div class="follow__wrap">
-      <h2 class="p-h2" id="follow-h">Follow one road through it.</h2>
-      <div class="picks" role="group" aria-label="Choose a road"></div>
-      <div class="follow__two">
-        <div>
-          <h3 class="p-h3">The checks it has to pass</h3>
-          <ul class="checks"><li data-check="range"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Count is between 1 and 400,000</span><b></b></li><li data-check="place"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Point falls inside Alabama</span><b></b></li><li data-check="year"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Reading is from 2025</span><b></b></li><li data-check="past"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span>Same road was counted in 2023 and 2024</span><b></b></li></ul>
-          <p class="verdict" data-verdict aria-live="polite"></p>
-          <button class="btn" type="button" data-break aria-pressed="false">Send a broken record</button>
-        </div>
-        <div>
-          <h3 class="p-h3">What an agent can say about it</h3>
-          <div class="picks" role="group" aria-label="Questions"><button type="button" data-ask="0">How busy is it?</button><button type="button" data-ask="1">Is traffic growing?</button><button type="button" data-ask="2">How many are trucks?</button></div>
-          <p class="call">Calls <code data-call></code></p>
-          <p class="answer" data-answer aria-live="polite"></p>
-          <p class="fine">A scripted example. The tool and the figures are real.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. agents, and the honest notes -->
-  <section class="more" data-sc-act="flow" aria-labelledby="more-h">
-    <div class="more__wrap">
-      <div data-sc-in>
-        <h2 class="p-h2" id="more-h">An AI agent can read it too.</h2>
-        <p class="p-body">The same data sits behind an MCP server, packaged as a plugin with a site-screening skill. An agent can look up a place, weigh it, and compare it with others.</p>
-        <ul class="tools"><li><code>find_place</code><span>Turns a name into a point on the map</span></li><li><code>people_and_jobs</code><span>Residents and jobs around that point</span></li><li><code>traffic_near</code><span>The nearest daily traffic counts</span></li><li><code>fuel_near</code><span>Fuel stations within a radius</span></li><li><code>zoning_at</code><span>The zoning district, where it is mapped</span></li><li><code>compare_sites</code><span>Puts several sites side by side</span></li></ul>
-      </div>
-      <aside class="notes" aria-labelledby="notes-h" data-sc-in>
-        <h3 id="notes-h">Build notes</h3>
-        <dl>
-          <div><dt>Statewide</dt><dd>Population, jobs, traffic and fuel stations cover all of Alabama.</dd></div>
-          <div><dt>Birmingham area only</dt><dd>Zoning, for parts of 27 jurisdictions, and flood shading.</dd></div>
-          <div><dt>Private</dt><dd>The client’s own locations and paid listings are not in this version.</dd></div>
-          <div><dt>Built with</dt><dd>Python and JavaScript, with Codex and ChatGPT as development tools.</dd></div>
-        </dl>
-      </aside>
-    </div>
-  </section>
-
-  <!-- 6. the close -->
-  <section class="close-act" id="close" data-sc-act="pin" data-sc-span="1.2" aria-labelledby="close-h">
-    <div data-sc-stage class="close">
-      <div class="close__inner">
-        <h2 class="p-h2" id="close-h" data-sc-cue="0 1 0 0">One page instead of many tabs.</h2>
-        <div data-sc-cue="0 1 0 0">
-          <p class="p-body">The map is a first screen. Zoning, flood status and price still get confirmed with the people who hold the records.</p>
-          <div class="close__row">
-            <a class="btn btn--solid" href="../../index.html#routes">Back to the pipeline</a>
-            <a class="btn" href="../../index.html#contact">Get in touch</a>
-          </div>
-          <a class="close__next" href="../agentic-router/index.html">
-            <span class="kicker">Next project</span>
-            <span class="close__next-name">Agentic Router <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
-          </a>
-        </div>
-      </div>
-      <footer class="close__foot">
-        <span>Sravanth Potluri · 2026</span>
-        <a href="../medicare-part-d/index.html">Previous: Medicare Part D</a>
-      </footer>
-    </div>
+  <section class="next" aria-label="Next project">
+    <div><p>Next project</p><a class="next__go" href="../agentic-router/index.html">Agentic Router <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a></div>
+    <p><a class="btn" href="../../index.html#routes">Back to the home story</a></p>
   </section>
 </main>
-
-<script src="../../assets/scrollcraft.js"></script>
-<script src="../../assets/atlas/places.js"></script>
+<footer class="foot"><span>Sravanth Potluri · 2026</span><a href="../../resume/index.html">Resume</a></footer>
 <script src="../../assets/atlas/records.js"></script>
+<script src="../../assets/atlas/places.js"></script>
+<script src="../../assets/pipe.js"></script>
 <script>
-  var sc = ScrollCraft.mount(document.body);
-  // The engine ignores a resize that changes only the height at phone widths,
-  // because a phone's URL bar does that all the time. A desktop window dragged
-  // narrow is not a phone: follow its height too.
-  (function () {
-    var w = innerWidth, mouse = matchMedia('(hover: hover) and (pointer: fine)');
-    addEventListener('resize', function () {
-      if (innerWidth === w && w <= 860 && mouse.matches) { sc.layout(); sc.read(); }
-      w = innerWidth;
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  var R = window.RECORDS, D = window.DOTS, n = function (v) { return v.toLocaleString('en-US'); };
+  var me = 0, broken = false, by = 'now', ask = 0, pipe = null;
+  // ---- what each machine shows ------------------------------------------------
+  function put(k, v) { $$('[data-rec="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
+  function change(r) { var c = (r.v[2] / r.v[0] - 1) * 100; return (c < 0 ? '−' : '+') + Math.abs(c).toFixed(1) + '%'; }
+  var press = window.pressed;
+
+  function fill() {
+    var r = R[me], now = r.v[2], lat = broken ? 3.354599 : r.lat, val = broken ? -12 : now;
+    put('now', n(now)); put('name', r.name); put('pid', r.station); put('ll', r.lat.toFixed(3) + ', ' + r.lng.toFixed(3));
+    put('change', change(r)); put('rank', r.rank === 1 ? 'Busiest' : '#' + r.rank);
+    var raw = $('[data-raw]'); raw.textContent = '';
+    var parts = ['{"attributes":{"Station":"' + r.station + '","YearAADT":2025,', '"AADT":' + now, ',"TADT":' + r.truck + ',"Description":"' + r.road + '"},"geometry":{"x":' + r.lng + ',"y":' + r.lat + '}}'];
+    parts.forEach(function (t, i) { var e = i === 1 ? document.createElement('mark') : document.createTextNode(t); if (i === 1) e.textContent = t; raw.appendChild(e); });
+
+    var vals = { range: n(val), place: lat.toFixed(2) + ', ' + r.lng.toFixed(2), year: '2025', past: 'Yes' };
+    $$('[data-check]').forEach(function (li) {
+      var k = li.dataset.check, bad = broken && (k === 'range' || k === 'place');
+      li.classList.toggle('is-bad', bad); $('b', li).textContent = vals[k];
     });
-  })();
+    var v = $('[data-verdict]'); v.classList.toggle('is-held', broken);
+    v.textContent = broken ? 'Held back. Two checks failed, so the last good data stays in place.' : 'All four passed. ' + r.name + ' moves on.';
+    var bb = $('[data-break]'); bb.setAttribute('aria-pressed', String(broken)); bb.textContent = broken ? 'Put the good one back' : 'Send a broken record';
+
+    $('[data-rows]').innerHTML = r.v.map(function (c, i) { return '<tr><td>' + r.station + '</td><td>' + (2023 + i) + '</td><td>' + n(c) + '</td></tr>'; }).join('');
+
+    var get = function (q) { return by === 'now' ? q.v[2] : q.truck; }, top = Math.max.apply(0, R.map(get));
+    $$('.bar-row').forEach(function (row, i) {
+      var q = R[i]; row.classList.toggle('is-me', i === me);
+      row.style.setProperty('--v', get(q) / top); $('b', row).textContent = by === 'now' ? n(q.v[2]) : q.truck.toFixed(1) + '%';
+    });
+    press($$('[data-by]'), function (b) { return b.dataset.by === by; });
+
+    var grew = r.v[2] - r.v[0];
+    $('[data-call]').textContent = 'traffic_near(lat=' + r.lat + ', lng=' + r.lng + ')';
+    $('[data-got]').textContent = ask === 0 ? 'vehicles_per_day: ' + now : ask === 1 ? 'vehicles_per_day: ' + now + ', two_years_before: ' + r.v[0] : 'vehicles_per_day: ' + now + ', truck_percent: ' + r.truck;
+    $('[data-answer]').textContent = ask === 0 ? (r.rank === 1 ? 'Very. About ' + n(now) + ' vehicles a day pass this point in Birmingham, the highest count in Alabama.' : 'About ' + n(now) + ' vehicles a day pass this point in ' + r.name + '. It ranks ' + r.rank + ' among 22,054 counts in Alabama.')
+      : ask === 1 ? (Math.abs(grew / r.v[0]) < 0.01 ? 'Not really. ' : grew > 0 ? 'Yes. ' : 'No. ') + 'It went from ' + n(r.v[0]) + ' vehicles a day in 2023 to ' + n(now) + ' in 2025, a change of ' + change(r) + '.'
+      : 'About ' + n(Math.round(now * r.truck / 100 / 100) * 100) + ' a day. Trucks are ' + r.truck.toFixed(1) + '% of the traffic here.';
+    press($$('[data-ask]'), function (b) { return +b.dataset.ask === ask; });
+    press($$('.picks button'), function (b) { return +b.dataset.i === me; });
+    if (pipe) pipe.redraw();
+  }
+  R.forEach(function (r, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = r.name;
+    b.addEventListener('click', function () { me = i; broken = false; fill(); }); $('.picks').appendChild(b);
+    var row = document.createElement('div'); row.className = 'bar-row'; row.innerHTML = '<span></span><i></i><b></b>'; row.firstChild.textContent = r.name; $('[data-bars]').appendChild(row);
+  });
+  $('[data-break]').addEventListener('click', function () { broken = !broken; fill(); });
+  $$('[data-by]').forEach(function (b) { b.addEventListener('click', function () { by = b.dataset.by; fill(); }); });
+  $$('[data-ask]').forEach(function (b) { b.addEventListener('click', function () { ask = +b.dataset.ask; fill(); }); });
+  fill();
+  pipe = Pipe({
+    n: D.length / 3, aspect: 0.633, tones: [['#0F1D30', 0.42], ['#0F1D30', 0.85]],
+    dot: function (i) { return [D[i * 3], D[i * 3 + 1], 1.3 + D[i * 3 + 2] * 0.26, D[i * 3 + 2] > 3 ? 1 : 0]; },
+    mark: function () { var r = R[me]; return { x: r.x, y: r.y, label: r.name + ', ' + n(r.v[2]) + ' a day' }; }
+  });
+
   // Read a site: every figure comes from the project's public data files.
   (function () {
     var P = window.ATLAS_PLACES, sel = document.getElementById('place'), map = document.querySelector('[data-map]');
@@ -292,29 +221,7 @@
     });
     show(P.findIndex(function (p) { return p[0] === 'Birmingham'; }), false);
   })();
-  // One real record: the pipeline's own rules, and answers built from its figures.
-  (function () {
-    var R = window.RECORDS, me = 0, ask = 0, broken = false, root = document.querySelector('.follow'), $ = function (s, r) { return (r || root).querySelector(s); };
-    var n = function (v) { return v.toLocaleString('en-US'); }, all = function (s) { return [].slice.call(root.querySelectorAll(s)); };
-    function show() {
-      var r = R[me], now = r.v[2], lat = broken ? 3.354599 : r.lat, c = (now / r.v[0] - 1) * 100, pct = (c < 0 ? '\u2212' : '+') + Math.abs(c).toFixed(1) + '%';
-      var vals = { range: n(broken ? -12 : now), place: lat.toFixed(2) + ', ' + r.lng.toFixed(2), year: '2025', past: 'Yes' };
-      all('[data-check]').forEach(function (li) { var k = li.dataset.check; li.classList.toggle('is-bad', broken && (k === 'range' || k === 'place')); $('b', li).textContent = vals[k]; });
-      var v = $('[data-verdict]'), b = $('[data-break]'); v.classList.toggle('is-held', broken);
-      v.textContent = broken ? 'Held back. Two checks failed, so the last good data stays in place.' : 'All four passed. The ' + r.name + ' count goes on the map.';
-      b.setAttribute('aria-pressed', String(broken)); b.textContent = broken ? 'Put the good one back' : 'Send a broken record';
-      $('[data-call]').textContent = 'traffic_near(lat=' + r.lat + ', lng=' + r.lng + ')';
-      $('[data-answer]').textContent = ask === 0 ? (r.rank === 1 ? 'About ' + n(now) + ' vehicles a day pass this point in Birmingham, the highest count in Alabama.' : 'About ' + n(now) + ' vehicles a day pass this point in ' + r.name + '. It ranks ' + r.rank + ' among 22,054 counts in Alabama.')
-        : ask === 1 ? (Math.abs(c) < 1 ? 'Not really. ' : c > 0 ? 'Yes. ' : 'No. ') + 'It went from ' + n(r.v[0]) + ' vehicles a day in 2023 to ' + n(now) + ' in 2025, a change of ' + pct + '.'
-        : 'About ' + n(Math.round(now * r.truck / 10000) * 100) + ' a day. Trucks are ' + r.truck.toFixed(1) + '% of the traffic here.';
-      all('[data-road]').forEach(function (o) { o.setAttribute('aria-pressed', String(+o.dataset.road === me)); });
-      all('[data-ask]').forEach(function (o) { o.setAttribute('aria-pressed', String(+o.dataset.ask === ask)); });
-    }
-    R.forEach(function (r, i) { var b = document.createElement('button'); b.type = 'button'; b.dataset.road = i; b.textContent = r.name; b.onclick = function () { me = i; broken = false; show(); }; $('.picks').appendChild(b); });
-    all('[data-ask]').forEach(function (b) { b.onclick = function () { ask = +b.dataset.ask; show(); }; });
-    $('[data-break]').onclick = function () { broken = !broken; show(); };
-    show();
-  })();
+})();
 </script>
 </body>
 </html>

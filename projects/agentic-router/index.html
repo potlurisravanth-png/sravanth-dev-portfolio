@@ -1,747 +1,155 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agentic Router · Sravanth Potluri</title>
-<meta name="description" content="Agentic Router sends each request to the cheapest model that still gets it right, and shows its work: which model answered, why it was chosen, and what the answer really cost.">
-<meta name="theme-color" content="#0B0D17">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='%23F9FAFA' stroke='%2314181D' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='3.5' fill='none' stroke='%23D2381C' stroke-width='2'/%3E%3Cpath d='M11 14.5V27' stroke='%23D2381C' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="description" content="One request followed through Agentic Router: routed to the cheapest model likely to pass, checked, climbed if it fails, and returned with a receipt.">
+<meta name="theme-color" content="#F2F5F8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230F1D30'/%3E%3Cpath d='M9 0v11a5 5 0 0 0 5 5h4a5 5 0 0 1 5 5v11' fill='none' stroke='%237FA8FF' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/scrollcraft.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/project.css">
-<style>
-  /* The router's own word for what it learns is a "route map", so this page is
-     one: a night transit map in the colours of the Agentic Router mark. Model
-     tiers are lines, checks are stations, and one request is the only thing
-     that moves. Lilac is the accent; cyan and amber appear only as lines. */
-  :root {
-    --sc-canvas: #0B0D17;
-    --sc-surface: #131729;
-    --sc-ink: #EEF0F7;
-    --sc-ink-soft: #A4AAC0;
-    --sc-accent: #C4A7FF;
-    --sc-accent-ink: #1A1033;
-    --sc-shadow-color: 232 50% 3%;
-    --ln-cheap: #5CD6DF;
-    --ln-strong: #C4A7FF;
-    --ln-top: #EDB84C;
-    --tube: #8B92AB;
-    --sc-gutter: clamp(1.25rem, 5vw, 5rem);
-  }
-  /* Everything that follows the scroll here is moved by the script at the foot
-     of the page, so the engine's progress value has no need to inherit: left
-     inheriting, it restyles every element in a section on every frame. */
-  @property --sc-p { syntax: '*'; inherits: false; }
-
-  /* Each section paints its own ground. (The engine's drift would do it by
-     rewriting --sc-canvas on the root every frame, and every element on the
-     page is restyled when that changes.) */
-  body.router { background: var(--sc-canvas); }
-  .results { --ground: #0D1020; background: var(--ground); }
-  .inside { --ground: #0F1326; background: var(--ground); }
-  .router .sc-grain { opacity: 0.05; }
-  .router .p-body { line-height: 1.66; letter-spacing: 0.003em; }   /* light type on dark gets a touch more air */
-
-  /* ----------------------------------------------------------------- hero */
-  .hero__stage {
-    height: 100svh;
-    overflow: clip;
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    align-items: center;
-    gap: clamp(28px, 4vw, 72px);
-    /* on a very wide screen the copy and the map stay within reach of each other */
-    padding: 66px max(var(--sc-gutter), calc((100vw - 1560px) / 2)) 22px;
-    background: radial-gradient(ellipse 52% 58% at 72% 52%, rgb(112 132 214 / 0.1), transparent 72%);
-  }
-  .hero__copy { max-width: 600px; }
-  .swap { display: grid; }
-  .swap > * { grid-area: 1 / 1; align-self: start; }
-  .intro .p-lede { max-width: 24ch; }
-  .intro .p-meta { margin-bottom: var(--sc-5); }
-  .step__name {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 var(--sc-3);
-    font-family: var(--sc-font-display);
-    font-stretch: 84%;
-    font-weight: 660;
-    font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.15rem);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-  }
-  .step__txt { margin: 0; max-width: 40ch; color: var(--sc-ink-soft); line-height: 1.62; text-wrap: pretty; }
-  .pip { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 3.5px solid var(--pip, var(--sc-ink)); }
-  .pip--cheap { --pip: var(--ln-cheap); }
-  .pip--strong { --pip: var(--ln-strong); }
-  .pip--end { background: var(--sc-ink); }
-
-  /* the map: a still drawing, a thin live layer over it, and the request */
-  .hero__map { display: grid; justify-items: center; min-width: 0; container: mapwrap / inline-size; }
-  .map {
-    position: relative;
-    width: min(100%, calc((100svh - 104px) * 780 / 572));
-    aspect-ratio: 780 / 572;
-    container-type: inline-size;   /* its labels are sized from its own width */
-  }
-  /* A small map cannot carry every name: under about 560px the lines are named
-     in a legend below it instead, and the small station labels are left off. */
-  .legend {
-    display: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 16px;
-    list-style: none;
-    margin: 14px 0 0;
-    padding: 0;
-    font-family: var(--sc-font-display);
-    font-stretch: 76%;
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--sc-ink-soft);
-  }
-  .legend li { display: inline-flex; align-items: center; gap: 7px; }
-  .legend li::before { content: ""; width: 18px; height: 4px; border-radius: 2px; background: var(--lg); }
-  .lg--cheap { --lg: var(--ln-cheap); }
-  .lg--strong { --lg: var(--ln-strong); }
-  .lg--top { --lg: var(--ln-top); }
-  .legend .lg--frontier::before { background: repeating-linear-gradient(90deg, var(--sc-ink) 0 3px, transparent 3px 7px); height: 3px; }
-  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .zone { fill: color-mix(in oklab, var(--sc-surface) 72%, transparent); stroke: var(--sc-hairline-strong); stroke-width: 1.2; }
-  .ln { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; transition: opacity 260ms var(--sc-ease-out); }
-  .ln--cheap { stroke: var(--ln-cheap); }
-  .ln--strong { stroke: var(--ln-strong); }
-  .ln--top { stroke: var(--ln-top); }
-  .ln--trunk { stroke: #5B6280; }
-  .ln--frontier { stroke: var(--sc-ink); stroke-width: 4.5; stroke-dasharray: 0.1 11; opacity: 0.62; }
-  .xfer { fill: none; stroke: var(--tube); stroke-width: 7.5; stroke-linecap: round; }
-  .xfer-in { fill: none; stroke: var(--sc-canvas); stroke-width: 3.2; stroke-linecap: round; }
-  .stn { fill: var(--sc-canvas); stroke: var(--sc-ink); stroke-width: 3.2; }
-  .stn--sm { stroke-width: 2.8; }
-  /* once the map has chosen, the lines it did not take step back */
-  .map.is-routed .ln--top, .map.is-routed .ln--strong { opacity: 0.36; }
-  .map.is-climbed .ln--strong { opacity: 1; }
-
-  .trail { fill: none; stroke: #FFFFFF; stroke-width: 3.4; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-  .mk { opacity: 0; transition: opacity 180ms var(--sc-ease-out); }
-  .mk circle, rect.mk { stroke: var(--sc-ink); stroke-width: 3.2; }
-  .mk path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-  .mk--fail circle { fill: var(--sc-canvas); }
-  .mk--fail path { stroke: var(--sc-ink); }
-  .mk--pass circle { fill: var(--ln-strong); stroke: var(--ln-strong); }
-  .mk--pass path { stroke: var(--sc-accent-ink); }
-  rect.mk { fill: var(--sc-ink); }
-  .map.is-failed .mk--fail, .map.is-passed .mk--pass, .map.is-done rect.mk { opacity: 1; }
-
-  .map__lbls { position: absolute; inset: 0; pointer-events: none; }
-  .ml {
-    position: absolute;
-    left: calc(var(--x) / 780 * 100%);
-    top: calc(var(--y) / 572 * 100%);
-    translate: 0 -50%;
-    white-space: nowrap;
-    font-family: var(--sc-font-display);
-    font-stretch: 76%;
-    font-weight: 620;
-    font-size: 12px;
-    font-size: clamp(10px, 1.62cqw, 15px);
-    line-height: 1;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--sc-ink);
-  }
-  .ml--c { translate: -50% -50%; }
-  .ml--e { translate: -100% -50%; }
-  .ml--soft { color: var(--sc-ink-soft); font-weight: 560; }
-  .ml--cheap { color: var(--ln-cheap); }
-  .ml--strong { color: var(--ln-strong); }
-  .ml--top { color: var(--ln-top); }
-  .ml--state { opacity: 0; transition: opacity 180ms var(--sc-ease-out); }
-  .map.is-failed .ml--fails, .map.is-passed .ml--passes { opacity: 1; }
-
-  .req {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    box-shadow: 0 0 0 4px var(--sc-canvas), 0 8px 14px -2px hsl(var(--sc-shadow-color) / 0.9);
-    will-change: transform;   /* moved along the line, never redrawn */
-    visibility: hidden;       /* until the script has put it on the map */
-  }
-  .map.is-live .req { visibility: visible; }
-  @container mapwrap (max-width: 559px) {
-    .ml { letter-spacing: 0.08em; }
-    .ml--minor, .ml--name { display: none; }
-    .legend { display: flex; }
-    .trail { stroke-width: 4.2; }
-    .req { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 3px var(--sc-canvas), 0 6px 10px -2px hsl(var(--sc-shadow-color) / 0.9); }
-  }
-
-  /* ------------------------------------------------------------- results */
-  .results .sc-stage, .results [data-sc-stage] { height: 100svh; display: flex; align-items: center; }
-  .rail { align-items: stretch; padding: 0 var(--sc-gutter); }
-  .rail__lead { flex: 0 0 min(440px, 82vw); align-self: center; padding-right: clamp(28px, 4vw, 64px); }
-  .rail__lead .p-body { max-width: 34ch; }
-  .res {
-    flex: 0 0 clamp(280px, 26vw, 380px);
-    display: flex;
-    padding: 6px clamp(20px, 2.3vw, 36px);
-    border-left: 1px solid var(--sc-hairline-strong);
-  }
-  .res__in { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .res__name {
-    margin: 0 0 var(--sc-4);
-    min-height: 2.5em;
-    font-family: var(--sc-font-display);
-    font-stretch: 76%;
-    font-weight: 600;
-    font-size: 12.5px;
-    line-height: 1.25;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--sc-ink-soft);
-    text-wrap: balance;
-  }
-  .res__fig {
-    margin: 0;
-    font-family: var(--sc-font-display);
-    font-stretch: 78%;
-    font-weight: 760;
-    font-size: clamp(3rem, 2.1rem + 2.3vw, 4.5rem);
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .res__unit {
-    margin: 10px 0 var(--sc-5);
-    font-family: var(--sc-font-display);
-    font-stretch: 84%;
-    font-weight: 600;
-    font-size: 1.05rem;
-    line-height: 1.2;
-    color: var(--sc-ink);
-  }
-  .bars { list-style: none; margin: 0 0 var(--sc-5); padding: 0; display: grid; gap: 12px; }
-  .bars li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 12px;
-    row-gap: 7px;
-    align-items: baseline;
-    font-family: var(--sc-font-display);
-    font-stretch: 78%;
-    font-weight: 560;
-    font-size: 12px;
-    line-height: 1.1;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--sc-ink-soft);
-  }
-  .bars b { font-weight: 660; color: var(--sc-ink); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
-  .bars i {
-    grid-column: 1 / -1;
-    position: relative;
-    height: 8px;
-    border-radius: var(--r-1);
-    background: color-mix(in oklab, var(--sc-ink) 11%, transparent);
-    overflow: hidden;
-  }
-  .bars i::before, .bars i::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: calc(var(--w) * 1%);
-    background: var(--c, #7C849E);
-    transform-origin: 0 50%;
-  }
-  .bars i::after { display: none; }
-  .bars .is-router { --c: var(--sc-accent); }
-  .bars .is-frontier { --c: var(--sc-ink); }
-  .bars .is-miss { --c: var(--ln-top); }
-  /* a range: solid up to its low end, hatched from there to its high end */
-  .bars .is-range::after {
-    display: block;
-    left: calc(var(--w) * 1%);
-    width: calc((var(--w2) - var(--w)) * 1%);
-    background: repeating-linear-gradient(115deg, var(--sc-accent) 0 2px, transparent 2px 5px);
-  }
-  .res__txt { margin: 0; font-size: 0.95rem; line-height: 1.58; color: var(--sc-ink-soft); text-wrap: pretty; }
-  .res__tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: auto 0 0;
-    padding-top: var(--sc-5);
-    font-family: var(--sc-font-display);
-    font-stretch: 76%;
-    font-weight: 620;
-    font-size: 11.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--sc-ink);
-  }
-  .res__tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--sc-accent); }
-  .res--miss .res__tag::before { border-color: var(--ln-top); }
-  .rail__end { flex: 0 0 min(340px, 80vw); align-self: center; padding-left: clamp(20px, 2.3vw, 36px); border-left: 1px solid var(--sc-hairline-strong); }
-  .rail__end .p-body { max-width: 30ch; }
-  /* each measurement settles as it arrives, and its bars draw once */
-  @media (prefers-reduced-motion: no-preference) {
-    /* moved as layers (will-change), so settling in redraws nothing */
-    .js-rail .res__in { opacity: 0.5; transform: translate3d(0, 12px, 0); transition: opacity 520ms var(--sc-ease-out), transform 520ms var(--sc-ease-out); will-change: opacity, transform; }
-    .js-rail .res.is-on .res__in { opacity: 1; transform: none; }
-    .js-rail .bars i::before, .js-rail .bars i::after { transform: scaleX(0); transition: transform 760ms var(--sc-ease-out) var(--dl, 120ms); will-change: transform; }
-    .js-rail .res.is-on .bars i::before, .js-rail .res.is-on .bars i::after { transform: none; }
-    .js-rail .bars li:nth-child(2) i { --dl: 220ms; }
-    .js-rail .bars li:nth-child(3) i { --dl: 320ms; }
-  }
-
-  /* -------------------------------------------------------------- inside */
-  .inside { padding: var(--sc-section) var(--sc-gutter); }
-  .inside__wrap { max-width: var(--sc-maxw); margin: 0 auto; }
-  .inside__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-7); align-items: end; margin-bottom: var(--sc-8); }
-  .loop { width: 100%; height: auto; margin: 0 0 var(--sc-8); overflow: visible; }
-  .loop .lp { fill: none; stroke: var(--sc-accent); stroke-width: 8; }
-  .loop .chev { fill: none; stroke: var(--ground); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-  .loop .st { fill: var(--ground); stroke: var(--sc-ink); stroke-width: 3.4; }
-  .loop .seal { fill: none; stroke: var(--sc-ink-soft); stroke-width: 1.6; stroke-dasharray: 4 5; }
-  .loop text { font-family: var(--sc-font-display); font-stretch: 80%; font-weight: 640; font-size: 16px; letter-spacing: 0.08em; fill: var(--sc-ink); }
-  .loop .t-soft { fill: var(--sc-ink-soft); font-stretch: 88%; font-weight: 520; font-size: 14px; letter-spacing: 0.01em; }
-  .steps { list-style: none; margin: 0 0 var(--sc-8); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 3px solid var(--tube); }
-  .steps li { position: relative; padding: var(--sc-5) var(--sc-5) 0 0; }
-  .steps li::before { content: ""; position: absolute; left: 0; top: -9.5px; width: 16px; height: 16px; border-radius: 50%; background: var(--ground); border: 3px solid var(--sc-ink); }
-  .steps b { display: block; font-family: var(--sc-font-display); font-stretch: 80%; font-weight: 700; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem); letter-spacing: -0.02em; }
-  .steps span { color: var(--sc-ink-soft); }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sc-7); }
-  .loop-list { display: none; }
-
-  /* --------------------------------------------------------------- close */
-  .close { background: radial-gradient(ellipse 60% 50% at 20% 30%, rgb(112 132 214 / 0.09), transparent 70%); }
-  .close__state { margin: 0 0 var(--sc-5); }
-  .close .p-h2 { max-width: 16ch; }
-
-  @media (max-width: 860px) {
-    .hero__stage { grid-template-columns: minmax(0, 1fr); align-content: center; align-items: start; gap: 26px; padding: 78px var(--sc-gutter) 20px; }
-    .hero__copy .p-h1 { font-size: clamp(2.5rem, 1rem + 8vw, 3.4rem); margin-bottom: var(--sc-4); }
-    .intro .p-meta { margin-bottom: var(--sc-4); }
-    .step__txt { font-size: 1rem; line-height: 1.55; }
-    .map { width: min(100%, calc((100svh - 424px) * 780 / 572)); }
-    .inside__head, .pair { grid-template-columns: minmax(0, 1fr); gap: var(--sc-5); }
-    .loop { display: none; }
-    .loop-list { display: grid; gap: 0; list-style: none; margin: 0 0 var(--sc-7); padding: 0; }
-    .loop-list li { position: relative; padding: 0 0 var(--sc-5) 30px; }
-    .loop-list li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 15px; height: 15px; border: 3px solid var(--sc-ink); border-radius: 50%; background: var(--ground); z-index: 1; }
-    .loop-list li::after { content: ""; position: absolute; left: 8px; top: 12px; bottom: -8px; width: 5px; background: var(--sc-accent); }
-    .loop-list li:last-child::after { display: none; }
-    .loop-list b { display: block; font-family: var(--sc-font-display); font-stretch: 84%; font-weight: 680; font-size: 1.15rem; }
-    .loop-list span { color: var(--sc-ink-soft); }
-    .steps { grid-template-columns: 1fr; border-top: 0; border-left: 3px solid var(--tube); }
-    .steps li { padding: 0 0 var(--sc-5) var(--sc-5); }
-    .steps li:last-child { padding-bottom: 0; }
-    .steps li::before { left: -9.5px; top: 8px; }
-  }
-  /* a phone on its side, or any short window: copy and map share the row */
-  @media (max-width: 860px) and (max-height: 560px) {
-    .hero__stage { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-rows: none; align-items: center; gap: 20px; padding-top: 64px; }
-    .hero__copy .p-h1 { font-size: 2.1rem; margin-bottom: var(--sc-3); }
-    .intro .p-lede { font-size: 1.05rem; }
-    .step__name { font-size: 1.3rem; }
-    .step__txt { font-size: 0.92rem; line-height: 1.45; }
-    .map { width: min(100%, calc((100svh - 84px) * 780 / 572)); }
-    .hero__map { align-self: center; }
-    .legend { display: none; }
-  }
-  /* a tablet held upright has room for a larger map */
-  @media (min-width: 600px) and (max-width: 860px) and (min-height: 561px) {
-    .map { width: min(100%, calc((100svh - 470px) * 780 / 572)); }
-  }
-</style>
+<link rel="stylesheet" href="../../assets/pipe.css">
+<script>document.documentElement.classList.replace('no-js', 'js');</script>
 </head>
-<body class="project router">
-<a class="skip" href="#close">Skip to the end</a>
-<div class="sc-grain" aria-hidden="true"></div>
-<nav aria-label="Site">
-<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the pipeline <small>Projects</small></a>
-<a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
-</nav>
-
+<body class="home">
+<a class="skip" href="#out">Skip to what came out</a>
+<header class="bar">
+  <a class="bar__back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Sravanth Potluri</a>
+  <nav class="bar__nav" aria-label="Pipeline"><ol><li><a href="#request">Request</a></li><li><a href="#route">Route</a></li><li><a href="#check">Check</a></li><li><a href="#climb">Climb</a></li><li><a href="#receipt">Receipt</a></li><li><a href="#out">Results</a></li></ol></nav>
+  <a class="btn btn--solid" href="../../index.html#contact">Get in touch</a>
+</header>
 <main>
-  <!-- 1. one request rides the route map as you scroll -->
-  <section class="hero" data-sc-act="pin" data-sc-span="3" aria-labelledby="router-h">
-    <div class="hero__stage" data-sc-stage>
+  <section class="hero" id="overview" aria-labelledby="overview-h">
+    <div class="hero__stage">
+      <canvas class="hero__dots" aria-hidden="true"></canvas>
       <div class="hero__copy">
-        <h1 class="p-h1" id="router-h" data-sc-cue="0 1 0 0.03">Agentic Router</h1>
-        <div class="swap">
-          <div class="intro" data-sc-cue="0 0.125 0 0.4">
-            <p class="p-lede">Sends each request to the cheapest model that still gets it right, and shows its work.</p>
-            <p class="p-meta">Python SDK · OpenAI-compatible endpoint · Claude Code plug-in</p>
-            <a class="p-link" href="https://github.com/potlurisravanth-png/agentic-router" target="_blank" rel="noopener noreferrer">Public overview on GitHub <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
-          </div>
-          <div class="step" data-sc-cue="0.105 0.305 0.2 0.2">
-            <h2 class="step__name"><i class="pip" aria-hidden="true"></i>Route</h2>
-            <p class="step__txt">A learned route map, built from thousands of graded answers, picks the cheapest model expected to pass this kind of question.</p>
-          </div>
-          <div class="step" data-sc-cue="0.285 0.555 0.15 0.15">
-            <h2 class="step__name"><i class="pip pip--cheap" aria-hidden="true"></i>Check</h2>
-            <p class="step__txt">The answer is checked before it is trusted.</p>
-          </div>
-          <div class="step" data-sc-cue="0.535 0.765 0.17 0.17">
-            <h2 class="step__name"><i class="pip pip--strong" aria-hidden="true"></i>Climb, or flag</h2>
-            <p class="step__txt">If the check fails, a stronger model from the low-cost pool answers. Past the top of the pool, the request is flagged for a frontier model on top, such as Claude Code, instead of a cheap guess.</p>
-          </div>
-          <div class="step" data-sc-cue="0.745 1 0.15 0.1">
-            <h2 class="step__name"><i class="pip pip--end" aria-hidden="true"></i>Receipt</h2>
-            <p class="step__txt">Every route comes back with the model, the reason and the real cost, and spend is reconciled against the provider’s own billing.</p>
-          </div>
-        </div>
-      </div>
+        <h1 id="overview-h">Agentic Router</h1>
+        <p class="hero__lede">A system that sends each AI request to the cheapest model that still gets it right.</p>
+        <p class="hero__sub">Each dot is one of the 1,095 public benchmark questions it was measured on. Follow one request through.</p>
 
-      <div class="hero__map">
-      <div class="map" data-sc-tilt="2" role="img" aria-label="A route map. A request reaches the router, which sends it down the cheapest of three low-cost lines. Its check fails, it climbs to the stronger line, passes that check, and arrives at the receipt. A dotted line above the pool leads to a frontier model.">
-        <svg class="map__base" viewBox="0 0 780 572" aria-hidden="true" focusable="false">
-          <rect class="zone" x="236" y="150" width="522" height="392" rx="18"/>
-          <path class="ln ln--frontier" d="M316 78H716"/>
-          <path class="ln ln--trunk" d="M60 338H150"/>
-          <path class="ln ln--top" d="M150 338L271.6 216.4Q290 198 316 198H662"/>
-          <path class="ln ln--cheap" d="M150 338L271.6 459.6Q290 478 316 478H662"/>
-          <path class="ln ln--strong" d="M150 338H662"/>
-          <path class="xfer" d="M430 478V338"/><path class="xfer-in" d="M430 478V338"/>
-          <path class="xfer" d="M530 338V198"/><path class="xfer-in" d="M530 338V198"/>
-          <path class="xfer" d="M630 198V78"/><path class="xfer-in" d="M630 198V78"/>
-          <rect class="stn" x="660" y="184" width="24" height="308" rx="12"/>
-          <circle class="stn" cx="430" cy="478" r="10.5"/>
-          <circle class="stn" cx="530" cy="338" r="10.5"/>
-          <circle class="stn" cx="630" cy="198" r="10.5"/>
-          <circle class="stn stn--sm" cx="430" cy="338" r="7.5"/>
-          <circle class="stn stn--sm" cx="530" cy="198" r="7.5"/>
-          <circle class="stn stn--sm" cx="630" cy="78" r="7.5"/>
-          <circle class="stn stn--sm" cx="716" cy="78" r="7.5"/>
-          <circle class="stn" cx="150" cy="338" r="13"/>
-          <circle class="stn" cx="60" cy="338" r="11"/>
-        </svg>
-        <svg class="map__live" viewBox="0 0 780 572" aria-hidden="true" focusable="false">
-          <rect class="mk" x="660" y="184" width="24" height="308" rx="12"/>
-          <path class="trail" pathLength="1" d="M60 338H150L271.6 459.6Q290 478 316 478H430V338H530H672"/>
-          <g class="mk mk--fail"><circle cx="430" cy="478" r="10.5"/><path d="M425.6 473.6l8.8 8.8M434.4 473.6l-8.8 8.8"/></g>
-          <g class="mk mk--pass"><circle cx="530" cy="338" r="10.5"/><path d="M524.8 338.4l3.6 3.8l6.8-8"/></g>
-        </svg>
-        <div class="map__lbls" aria-hidden="true">
-          <span class="ml ml--c" style="--x:60;--y:368">Request</span>
-          <span class="ml ml--c" style="--x:142;--y:300">Route</span>
-          <span class="ml ml--soft ml--name" style="--x:316;--y:56">Frontier model</span>
-          <span class="ml ml--top ml--name" style="--x:304;--y:176">Top of pool</span>
-          <span class="ml ml--strong ml--name" style="--x:252;--y:316">Stronger</span>
-          <span class="ml ml--cheap ml--name" style="--x:304;--y:456">Cheapest</span>
-          <span class="ml ml--e ml--soft ml--minor" style="--x:416;--y:501">Check</span>
-          <span class="ml ml--e ml--soft ml--minor" style="--x:516;--y:361">Check</span>
-          <span class="ml ml--e ml--soft ml--minor" style="--x:616;--y:221">Check</span>
-          <span class="ml ml--e ml--state ml--fails ml--minor" style="--x:416;--y:518">Fails</span>
-          <span class="ml ml--e ml--state ml--passes ml--minor" style="--x:516;--y:378">Passes</span>
-          <span class="ml ml--soft ml--minor" style="--x:444;--y:410">Climb</span>
-          <span class="ml ml--soft ml--minor" style="--x:544;--y:270">Climb</span>
-          <span class="ml ml--soft ml--minor" style="--x:644;--y:128">Flag</span>
-          <span class="ml" style="--x:694;--y:338">Receipt</span>
-          <span class="ml ml--e ml--soft ml--minor" style="--x:744;--y:524">Low-cost pool</span>
-        </div>
-        <i class="req" aria-hidden="true"></i>
       </div>
-      <ul class="legend" aria-hidden="true">
-        <li class="lg--cheap">Cheapest</li>
-        <li class="lg--strong">Stronger</li>
-        <li class="lg--top">Top of pool</li>
-        <li class="lg--frontier">Frontier</li>
-      </ul>
-      </div>
+      <svg class="hero__mouth" aria-hidden="true" viewBox="0 0 120 70"><path d="M0 0L46 52V70H74V52L120 0"/></svg>
     </div>
   </section>
-
-  <!-- 2. what was measured, laid side by side -->
-  <section class="results" data-sc-act="pan" data-sc-span="3.8" aria-labelledby="results-h">
-    <div tabindex="0" role="group" aria-label="Measured results" data-sc-stage>
-      <div class="rail" data-sc-pan="0.04">
-        <div class="rail__lead">
-          <h2 class="p-h2" id="results-h">Measured, pass or fail.</h2>
-          <p class="p-body">Every figure here comes from the public overview, worded the way it is worded there. The last one is where cheap loses, and it is on the page anyway.</p>
-        </div>
-        <article class="res"><div class="res__in">
-          <h3 class="res__name">Route map against the best single model</h3>
-          <p class="res__fig">54–68%</p>
-          <p class="res__unit">of its cost, at the same accuracy</p>
-          <ul class="bars">
-            <li>Best single model <b>its cost</b><i style="--w:100"></i></li>
-            <li>Route map <b>54–68%</b><i class="is-router is-range" style="--w:54;--w2:68"></i></li>
-          </ul>
-          <p class="res__txt">Measured on 1,095 public benchmark questions (MMLU-Pro, GPQA, MATH-500, HumanEval+, Bamboogle).</p>
-          <p class="res__tag">Pre-registered</p>
-        </div></article>
-        <article class="res"><div class="res__in">
-          <h3 class="res__name">Agent mode against Claude Opus at low effort</h3>
-          <p class="res__fig">25%</p>
-          <p class="res__unit">cheaper</p>
-          <ul class="bars">
-            <li>Opus, low effort <b>its cost</b><i style="--w:100"></i></li>
-            <li>Agent mode <b>25% cheaper</b><i class="is-router" style="--w:75"></i></li>
-          </ul>
-          <p class="res__txt">On eight real tasks, with every hidden test still passing.</p>
-          <p class="res__tag">Pre-registered</p>
-        </div></article>
-        <article class="res"><div class="res__in">
-          <h3 class="res__name">Picking Claude’s model for each hand-off</h3>
-          <p class="res__fig">45%</p>
-          <p class="res__unit">cheaper</p>
-          <ul class="bars">
-            <li>Opus, low effort <b>its cost</b><i style="--w:100"></i></li>
-            <li>A model per hand-off <b>45% cheaper</b><i class="is-router" style="--w:55"></i></li>
-            <li>Sonnet, low effort, alone <b>54% cheaper</b><i style="--w:46"></i></li>
-          </ul>
-          <p class="res__txt">Against Opus at low effort on the same tasks. Sonnet at low effort on its own was cheaper still.</p>
-          <p class="res__tag">Pre-registered</p>
-        </div></article>
-        <article class="res"><div class="res__in">
-          <h3 class="res__name">The meter</h3>
-          <p class="res__fig">0.5%</p>
-          <p class="res__unit">from the provider’s bill</p>
-          <ul class="bars">
-            <li>Billed by the provider <b>$2.16</b><i style="--w:100"></i></li>
-            <li>In-process tracker, once <b>$0.14</b><i class="is-miss" style="--w:6.5"></i></li>
-          </ul>
-          <p class="res__txt">An in-process tracker once recorded $0.14 against $2.16 actually billed. Every live run is now reconciled against the provider’s billing; the latest matched within 0.5%.</p>
-          <p class="res__tag">Pre-registered</p>
-        </div></article>
-        <article class="res res--miss"><div class="res__in">
-          <h3 class="res__name">The frontier’s edge</h3>
-          <p class="res__fig">27 pts</p>
-          <p class="res__unit">the frontier model’s lead</p>
-          <ul class="bars">
-            <li>Frontier model <b>67.8%</b><i class="is-frontier" style="--w:67.8"></i></li>
-            <li>Low-cost pool <b>40.9%</b><i class="is-router" style="--w:40.9"></i></li>
-          </ul>
-          <p class="res__txt">On hard questions that no checker can verify (GPQA), n = 149. Where a checker exists, the gap was 4 to 10 points.</p>
-          <p class="res__tag">Reported anyway</p>
-        </div></article>
-        <div class="rail__end">
-          <p class="p-body">That last result is why the router flags hard requests for a frontier model instead of guessing cheap.</p>
-        </div>
-      </div>
+  <div class="leg leg--first" data-leg aria-hidden="true"><svg></svg><span class="packet">one request</span></div>
+  <section class="station station--right " id="request" aria-labelledby="request-h">
+    <div class="story">
+      <h2 class="h2" id="request-h">Someone asks for something.</h2>
+      <p>Sending every question to the best AI model is easy, and you pay for it every time. Sending everything to the cheapest is worse: you find out later.</p><p>I wanted a system that decides for each request. Pick what kind of question comes in, and follow it down.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">What comes in</p>
+      <div class="seg" role="group" aria-label="Kind of request"><button type="button" data-case="0" aria-pressed="true">A routine one</button><button type="button" data-case="1" aria-pressed="false">A trickier one</button><button type="button" data-case="2" aria-pressed="false">Past the pool</button></div>
+      <p class="said" data-casesay aria-live="polite"></p>
+      <p class="m-note">An illustration of the flow, not a measured rate.</p>
     </div>
   </section>
-
-  <!-- 3. agent mode -->
-  <section class="inside" data-sc-act="flow" aria-labelledby="inside-h">
-    <div class="inside__wrap">
-      <div class="inside__head" data-sc-in data-sc-stagger="70">
-        <h2 class="p-h2" id="inside-h">Inside Claude Code</h2>
-        <p class="p-body">In agent mode, Claude hands mechanical repository work to a cheap worker through MCP. The worker edits a copy and runs the tests in a sealed container. Claude reads the change and accepts it, or sends it back with a comment.</p>
-      </div>
-      <svg class="loop" viewBox="0 0 1200 300" role="img" aria-label="A loop line with three stations. Claude hands work to a cheap worker over MCP; the worker edits a copy and runs the tests in a sealed container; the change comes back to Claude, who accepts it or sends it back to the same worker with a comment." data-sc-reveal="left" data-sc-reveal-at="0.15 0.45">
-        <path class="lp" d="M150 124H1050Q1110 124 1110 174V190Q1110 240 1050 240H150Q90 240 90 190V174Q90 124 150 124Z"/>
-        <path class="chev" d="M367 116l10 8l-10 8"/><path class="chev" d="M817 116l10 8l-10 8"/><path class="chev" d="M607 232l-10 8l10 8"/>
-        <circle class="st" cx="150" cy="124" r="13"/>
-        <circle class="st" cx="600" cy="124" r="13"/>
-        <circle class="seal" cx="1050" cy="124" r="23"/><circle class="st" cx="1050" cy="124" r="13"/>
-        <text x="150" y="62" text-anchor="middle">CLAUDE</text>
-        <text class="t-soft" x="150" y="86" text-anchor="middle">plans and reviews</text>
-        <text x="600" y="62" text-anchor="middle">CHEAP WORKER</text>
-        <text class="t-soft" x="600" y="86" text-anchor="middle">edits a copy</text>
-        <text x="1050" y="62" text-anchor="middle">SEALED CONTAINER</text>
-        <text class="t-soft" x="1050" y="86" text-anchor="middle">hidden tests</text>
-        <text class="t-soft" x="375" y="158" text-anchor="middle">hands off over MCP</text>
-        <text class="t-soft" x="825" y="158" text-anchor="middle">runs the tests</text>
-        <text class="t-soft" x="600" y="276" text-anchor="middle">accepted, or sent back to the same worker with a comment</text>
-      </svg>
-      <ol class="loop-list">
-        <li><b>Claude</b><span>plans the task and reviews the result</span></li>
-        <li><b>Cheap worker</b><span>receives the task over MCP and edits a copy</span></li>
-        <li><b>Sealed container</b><span>runs the hidden tests</span></li>
-        <li><b>Claude again</b><span>accepts the change, or sends it back to the same worker with a comment</span></li>
-      </ol>
-      <ol class="steps" data-sc-in data-sc-stagger="70">
-        <li><b>Haiku</b><span>looks around</span></li>
-        <li><b>Sonnet</b><span>makes the change</span></li>
-        <li><b>Opus</b><span>reviews it</span></li>
-      </ol>
-      <div class="pair" data-sc-in data-sc-stagger="80">
-        <div>
-          <h3 class="p-h3">A brain that learns from reviews</h3>
-          <p class="p-body">Every accepted or rejected change teaches the router which worker suits which kind of task, weighing cost, speed and first-pass acceptance. A hook picks the right Claude model for each step, inside your own Claude subscription.</p>
-        </div>
-        <div>
-          <h3 class="p-h3">A live dashboard that stays local</h3>
-          <p class="p-body">A local page shows which model did each step, why it was chosen, and what the brain has learned, updating as new results arrive. It reads only your own files and never leaves your machine.</p>
-        </div>
-      </div>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">one request</span></div>
+  <section class="station station--left " id="route" aria-labelledby="route-h">
+    <div class="story">
+      <h2 class="h2" id="route-h">A map picks where it goes.</h2>
+      <p>The router carries a learned route map, built from thousands of graded answers. For each kind of question it picks the cheapest model expected to pass.</p><p>Cheap first is not a gamble here, because of what happens next.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">First choice</p>
+      <ul class="pool" data-pool="route"><li>Cheapest model<span></span></li><li>Stronger model<span></span></li><li>Top of the low-cost pool<span></span></li><li>Frontier model<span></span></li></ul>
     </div>
   </section>
-
-  <!-- 4. the close resolves and holds -->
-  <section class="close-act" id="close" data-sc-act="pin" data-sc-span="1.2" aria-labelledby="close-h">
-    <div data-sc-stage class="close">
-      <div class="close__inner">
-        <h2 class="p-h2" id="close-h" data-sc-cue="0 1 0 0" data-sc-kinetic="lines">Every experiment is pre-registered.</h2>
-        <div data-sc-cue="0 1 0 0">
-          <p class="p-body close__state">The pass mark is written down before the run, and the result is reported whether it passes or fails. New behaviour ships switched off until the evidence is in.</p>
-          <p class="p-body">Status: a private, proprietary SDK in active development. The public page is an overview by design, and a methodology paper on the equal-budget verification protocol and the verifier-bounded frontier is in preparation.</p>
-          <div class="close__row">
-            <a class="btn btn--solid" href="https://github.com/potlurisravanth-png/agentic-router" target="_blank" rel="noopener noreferrer">Public overview on GitHub</a>
-            <a class="btn" href="../../index.html#routes">Back to the pipeline</a>
-          </div>
-          <a class="close__next" href="../medicare-part-d/index.html">
-            <span class="kicker">Next project</span>
-            <span class="close__next-name">Medicare Part D <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
-          </a>
-        </div>
-      </div>
-      <footer class="close__foot">
-        <span>Sravanth Potluri · 2026</span>
-        <a href="../../index.html#contact">Get in touch</a>
-      </footer>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">sent to the cheapest</span></div>
+  <section class="station station--right " id="check" aria-labelledby="check-h">
+    <div class="story">
+      <h2 class="h2" id="check-h">No answer is trusted on sight.</h2>
+      <p>The answer is checked before anyone sees it. It is the same habit I have with data: look at each small thing before passing it on.</p>
     </div>
+    <div class="machine" data-machine>
+      <p class="m-title">The check</p>
+      <ul class="checks" data-tries></ul>
+      <p class="verdict" data-verdict aria-live="polite"></p>
+    </div>
+  </section>
+  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">checked</span></div>
+  <section class="station station--left " id="climb" aria-labelledby="climb-h">
+    <div class="story">
+      <h2 class="h2" id="climb-h">If it fails, it climbs.</h2>
+      <p>A failed check sends the request to a stronger model. If even the top of the low-cost pool cannot do it, the router does not guess. It flags the request for a frontier model on top, such as Claude Code.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">Where it ended up</p>
+      <ul class="pool" data-pool="climb"><li>Cheapest model<span></span></li><li>Stronger model<span></span></li><li>Top of the low-cost pool<span></span></li><li>Frontier model<span></span></li></ul>
+    </div>
+  </section>
+  <div class="leg leg--dusk" data-leg aria-hidden="true"><svg></svg><span class="packet">answered</span></div>
+  <section class="station station--right station--night" id="receipt" aria-labelledby="receipt-h">
+    <div class="story">
+      <h2 class="h2" id="receipt-h">And it shows its work.</h2>
+      <p>Every route comes back with a receipt: which model, why, and the real cost. Spend is reconciled against the provider’s own billing.</p><p>That is the part I care about most. A system that hides its mistakes cannot be improved.</p>
+    </div>
+    <div class="machine" data-machine>
+      <p class="m-title">Receipt</p>
+      <dl class="slip"><div><dt>Model</dt><dd data-slip="model"></dd></div><div><dt>Reason</dt><dd data-slip="why"></dd></div><div><dt>Tries</dt><dd data-slip="tries"></dd></div><div><dt>Cost</dt><dd>Matched to the provider’s bill</dd></div></dl>
+    </div>
+  </section>
+  <div class="leg leg--night" data-leg aria-hidden="true"><svg></svg><span class="packet">receipt attached</span></div>
+  <section class="after" id="out" aria-labelledby="out-h">
+    <h2 class="h2" id="out-h">Measured, pass or fail.</h2>
+    <p>The pass mark is written down before each run, and the result is reported either way. The last one is where cheap loses, and it is on the page anyway.</p>
+    <ul class="res">
+      <li><strong>54–68%</strong><div><b>of the best single model’s cost, at the same accuracy</b><p>On 1,095 public benchmark questions (MMLU-Pro, GPQA, MATH-500, HumanEval+, Bamboogle).</p></div><div class="two" aria-hidden="true"><span>Best single model, cost<i style="width:100%"></i></span><span>Route map, cost (upper end)<i style="width:68%"></i></span></div></li>
+      <li><strong>25%</strong><div><b>cheaper than Claude Opus at low effort, in agent mode</b><p>On eight real tasks, with every hidden test still passing.</p></div><div class="two" aria-hidden="true"><span>Opus at low effort, cost<i style="width:100%"></i></span><span>Agent mode, cost<i style="width:75%"></i></span></div></li>
+      <li><strong>45%</strong><div><b>cheaper when it picks Claude’s model for each hand-off</b><p>Against Opus at low effort on the same tasks. Sonnet at low effort on its own was cheaper still, at 54%.</p></div><div class="two" aria-hidden="true"><span>Opus at low effort, cost<i style="width:100%"></i></span><span>A model per hand-off, cost<i style="width:55%"></i></span></div></li>
+      <li><strong>0.5%</strong><div><b>from the provider’s bill</b><p>An in-process tracker once recorded $0.14 against $2.16 actually billed. Every live run is now reconciled, and the latest matched within 0.5%.</p></div><div class="two" aria-hidden="true"><span>Billed, $2.16<i style="width:100%"></i></span><span>Tracked, once, $0.14<i style="width:6.5%"></i></span></div></li>
+      <li><strong>27 pts</strong><div><b>the frontier model’s lead on questions no checker can verify</b><p>GPQA, 149 questions: 67.8% against 40.9%. Where a checker exists, the gap was 4 to 10 points.</p></div><div class="two" aria-hidden="true"><span>Frontier model, 67.8%<i style="width:67.8%"></i></span><span>Low-cost pool, 40.9%<i style="width:40.9%"></i></span></div></li>
+    </ul>
+  </section>
+  <section class="after after--white" aria-labelledby="cc-h">
+    <div class="after__two">
+      <div><h2 class="h2" id="cc-h">Inside Claude Code.</h2><p>In agent mode, Claude hands mechanical repository work to a cheap worker through MCP, then judges what comes back. Every accepted or rejected change teaches the router which worker suits which task.</p></div>
+      <div><ul class="duties is-on"><li style="--n:0"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span><b>Claude plans</b>and reviews the result</span></li><li style="--n:1"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span><b>A cheap worker edits a copy</b>after receiving the task over MCP</span></li><li style="--n:2"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span><b>A sealed container runs the tests</b>including hidden ones</span></li><li style="--n:3"><span class="mark"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg></span><span><b>Claude accepts it, or sends it back</b>with a comment, to the same worker</span></li></ul></div>
+    </div>
+    <p class="fine">Status: a private, proprietary SDK in active development. The public page is an overview by design, and a methodology paper is in preparation.</p>
+  </section>
+
+  <section class="next" aria-label="Next project">
+    <div><p>Next project</p><a class="next__go" href="../medicare-part-d/index.html">Medicare Part D <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a></div>
+    <p><a class="btn" href="https://github.com/potlurisravanth-png/agentic-router" target="_blank" rel="noopener noreferrer">Public overview on GitHub</a> <a class="btn" href="../../index.html#routes">Back to the home story</a></p>
   </section>
 </main>
-
-<script src="../../assets/scrollcraft.js"></script>
+<footer class="foot"><span>Sravanth Potluri · 2026</span><a href="../../resume/index.html">Resume</a></footer>
+<script src="../../assets/pipe.js"></script>
 <script>
-  var sc = ScrollCraft.mount(document.body);
-  // The engine ignores a resize that changes only the height at phone widths,
-  // because a phone's URL bar does that all the time. A desktop window dragged
-  // narrow is not a phone: follow its height too.
-  (function () {
-    var w = innerWidth, mouse = matchMedia('(hover: hover) and (pointer: fine)');
-    addEventListener('resize', function () {
-      if (innerWidth === w && w <= 860 && mouse.matches) { sc.layout(); sc.read(); }
-      w = innerWidth;
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  var CASE = [
+    { say: 'A cheap model can do this one, and the check will prove it.', end: 0, why: 'Cheapest model expected to pass, and it did' },
+    { say: 'It looks easy, but it is not. The first answer will not survive the check.', end: 1, why: 'The first answer failed its check, so it climbed' },
+    { say: 'Nothing in the low-cost pool can do this one. The honest move is to say so.', end: 3, why: 'Past the top of the pool, so it was flagged' }
+  ], NAME = ['Cheapest model', 'Stronger model', 'Top of the pool', 'Frontier model'], TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="ok" d="M3.5 8.5l3 3 6-7"/><path class="no" d="M4 4l8 8M12 4l-8 8"/></svg>', now = 0;
+  function show() {
+    var c = CASE[now], tries = c.end === 3 ? [0, 1, 2] : c.end === 1 ? [0, 1] : [0];
+    pressed($$('[data-case]'), function (b) { return +b.dataset.case === now; });
+    $('[data-casesay]').textContent = c.say;
+    $$('[data-pool]').forEach(function (ul) {
+      var climb = ul.dataset.pool === 'climb', at = climb ? c.end : 0;
+      [].forEach.call(ul.children, function (li, i) {
+        li.classList.toggle('is-pick', i === at); li.classList.toggle('is-fail', climb && i < c.end);
+        li.lastElementChild.textContent = i === at ? (climb ? (c.end === 3 ? 'Flagged' : 'Passed') : 'Chosen') : climb && i < c.end ? 'Failed the check' : '';
+      });
     });
-  })();
-
-  // The request rides the map. Scroll sets where it should be; it glides there.
-  // Only three things change per frame: the dot's transform, one dash offset on
-  // the live layer, and (at the stations) a class. The drawing itself is never
-  // redrawn while the request is on a line.
-  (function () {
-    var hero = document.querySelector('.hero');
-    var map = hero.querySelector('.map');
-    var trail = map.querySelector('.trail');
-    var req = map.querySelector('.req');
-    var reduce = ScrollCraft.reduce;
-    var VW = 780, VH = 572;
-
-    // sample the journey once, so no frame has to ask the path where a point is
-    var L = trail.getTotalLength(), N = 480, pts = [];
-    for (var i = 0; i <= N; i++) { var q = trail.getPointAtLength(L * i / N); pts.push([q.x, q.y]); }
-    function at(d) {
-      var f = Math.max(0, Math.min(1, d / L)) * N, k = Math.min(N - 1, Math.floor(f)), t = f - k;
-      return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t];
-    }
-    function nearest(x, y) {
-      var best = 0, bd = 1e9;
-      for (var i = 0; i <= N; i++) { var dx = pts[i][0] - x, dy = pts[i][1] - y, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = i; } }
-      return L * best / N;
-    }
-    var dJ = nearest(150, 338), dA = nearest(430, 478), dB = nearest(530, 338);
-
-    // progress through the act -> distance along the journey: travel, then a
-    // hold at each station while its sentence is read
-    var KEYS = [[0, 0], [0.05, 0], [0.15, dJ], [0.25, dJ], [0.42, dA], [0.52, dA], [0.66, dB], [0.74, dB], [0.86, L], [1, L]];
-    function ease(t) { return t * t * (3 - 2 * t); }
-    function target(p) {
-      if (reduce) return p < 0.1 ? 0 : p < 0.335 ? dJ : p < 0.59 ? dA : p < 0.8 ? dB : L;   // station to station, no travel
-      for (var i = 1; i < KEYS.length; i++) {
-        if (p <= KEYS[i][0]) {
-          var a = KEYS[i - 1], b = KEYS[i];
-          return a[1] + (b[1] - a[1]) * ease((p - a[0]) / (b[0] - a[0]));
-        }
-      }
-      return L;
-    }
-
-    // The GitHub link lives in the opening lines, which give way to the four
-    // steps. Reached by keyboard from further down, it brings the opening back.
-    // (On window, after the engine's own focus handler, so this one decides.)
-    var intro = hero.querySelector('.intro');
-    addEventListener('focusin', function (e) {
-      if (intro.contains(e.target) && parseFloat(getComputedStyle(intro).opacity) < 0.85) {
-        scrollTo({ top: hero.getBoundingClientRect().top + scrollY, behavior: 'instant' });
-      }
-    });
-
-    var w = 0, h = 0, cur = -1, shown = -1, lastT = 0, state = '', verify = '', live = false;
-    var FLAGS = ['is-routed', 'is-failed', 'is-climbed', 'is-passed', 'is-done'];
-    function measure() { w = map.clientWidth; h = map.clientHeight; shown = -1; }
-    addEventListener('resize', measure, { passive: true });
-    measure();
-
-    (function tick(now) {
-      requestAnimationFrame(tick);
-      var dt = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
-      var p = parseFloat(hero.style.getPropertyValue('--sc-p')) || 0;
-      var want = target(p);
-      if (cur < 0 || reduce || Math.abs(want - cur) > L * 0.5) cur = want;
-      else cur += (want - cur) * (1 - Math.pow(0.8, dt / 16.7));
-      if (Math.abs(want - cur) < 0.05) cur = want;
-
-      if (cur !== shown) {
-        shown = cur;
-        var pt = at(cur);
-        req.style.transform = 'translate3d(' + (pt[0] / VW * w).toFixed(1) + 'px,' + (pt[1] / VH * h).toFixed(1) + 'px,0)';
-        trail.style.strokeDashoffset = (1 - cur / L).toFixed(4);
-        if (!live) { map.classList.add('is-live'); live = true; }
-      }
-
-      // the stations it has reached (the map makes its choice part-way through
-      // the stop at the junction, so that one also waits for the scroll)
-      var on = [p >= 0.2 && cur >= dJ - 1, cur >= dA - 1, cur > dA + 6, cur >= dB - 1, cur >= L - 1];
-      var s = on.map(function (b) { return b ? 1 : 0; }).join('');
-      if (s !== state) {
-        for (var i = 0; i < FLAGS.length; i++) map.classList.toggle(FLAGS[i], on[i]);
-        state = s;
-      }
-
-      // what actually painted, for the verification harness
-      var v = 'route:' + (cur / L).toFixed(2) + ':' + s;
-      if (v !== verify) { hero.setAttribute('data-sc-verify-state', v); verify = v; }
-    })(0);
-  })();
-
-  // Each measurement settles as it comes into view, once.
-  (function () {
-    var sec = document.querySelector('.results');
-    var rail = sec.querySelector('.rail');
-    var res = [].slice.call(rail.querySelectorAll('.res'));
-    if (ScrollCraft.reduce) return;
-    rail.classList.add('js-rail');
-    var lefts = [], travel = 0, vw = 0, left = res.length;
-    function measure() {
-      vw = innerWidth;
-      var over = rail.scrollWidth - vw;
-      travel = over > 0 ? over * (1 + (parseFloat(rail.getAttribute('data-sc-pan')) || 0)) : 0;
-      var r0 = rail.getBoundingClientRect().left;
-      lefts = res.map(function (r) { return r.getBoundingClientRect().left - r0; });
-    }
-    addEventListener('resize', measure, { passive: true });
-    measure();
-    (function tick() {
-      if (!left) return;
-      requestAnimationFrame(tick);
-      var p = parseFloat(sec.style.getPropertyValue('--sc-p')) || 0;
-      for (var i = 0; i < res.length; i++) {
-        if (res[i]._on || lefts[i] - travel * p > vw * 0.8) continue;
-        res[i]._on = true; left--;
-        res[i].classList.add('is-on');
-      }
-    })();
-  })();
+    $('[data-tries]').innerHTML = tries.map(function (t, i) { var ok = t === c.end; return '<li style="--n:' + i + '"' + (ok ? '' : ' class="is-bad"') + '><span class="mark">' + TICK + '</span><span>' + NAME[t] + '</span><b>' + (ok ? 'Passes' : 'Fails') + '</b></li>'; }).join('');
+    var v = $('[data-verdict]'); v.classList.toggle('is-held', c.end > 0);
+    v.textContent = c.end === 0 ? 'Good on the first try. It goes straight out.' : c.end === 1 ? 'The first answer is thrown away. The second one goes out.' : 'Three tries, none good enough. No cheap guess goes out.';
+    $('[data-slip=model]').textContent = NAME[c.end]; $('[data-slip=why]').textContent = c.why; $('[data-slip=tries]').textContent = c.end === 3 ? '3, then flagged' : String(c.end + 1);
+    if (pipe) pipe.redraw();
+  }
+  var pipe = null;
+  $$('[data-case]').forEach(function (b) { b.addEventListener('click', function () { now = +b.dataset.case; show(); }); });
+  show();
+  // one dot for each benchmark question, laid out like seeds in a sunflower
+  pipe = Pipe({ n: 1095, aspect: 1, tones: [['#0F1D30', 0.88]], dot: function (i) { var r = 490 * Math.sqrt((i + 0.5) / 1095), a = i * 2.39996323; return [500 + r * Math.cos(a), 500 + r * Math.sin(a), 11, 0]; } });
+})();
 </script>
 </body>
 </html>
