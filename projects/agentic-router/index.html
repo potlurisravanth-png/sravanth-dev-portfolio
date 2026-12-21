@@ -372,8 +372,10 @@
 <body class="project router">
 <a class="skip" href="#close">Skip to the end</a>
 <div class="sc-grain" aria-hidden="true"></div>
-<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the drawing <small>Routes</small></a>
+<nav aria-label="Site">
+<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the pipeline <small>Projects</small></a>
 <a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
+</nav>
 
 <main>
   <!-- 1. one request rides the route map as you scroll -->
@@ -467,7 +469,7 @@
 
   <!-- 2. what was measured, laid side by side -->
   <section class="results" data-sc-act="pan" data-sc-span="3.8" aria-labelledby="results-h">
-    <div data-sc-stage>
+    <div tabindex="0" role="group" aria-label="Measured results" data-sc-stage>
       <div class="rail" data-sc-pan="0.04">
         <div class="rail__lead">
           <h2 class="p-h2" id="results-h">Measured, pass or fail.</h2>
@@ -593,11 +595,11 @@
           <p class="p-body">Status: a private, proprietary SDK in active development. The public page is an overview by design, and a methodology paper on the equal-budget verification protocol and the verifier-bounded frontier is in preparation.</p>
           <div class="close__row">
             <a class="btn btn--solid" href="https://github.com/potlurisravanth-png/agentic-router" target="_blank" rel="noopener noreferrer">Public overview on GitHub</a>
-            <a class="btn" href="../../index.html#routes">Back to the drawing</a>
+            <a class="btn" href="../../index.html#routes">Back to the pipeline</a>
           </div>
-          <a class="close__next" href="../property-land-finder/index.html">
+          <a class="close__next" href="../medicare-part-d/index.html">
             <span class="kicker">Next project</span>
-            <span class="close__next-name">Property &amp; Land Finder <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <span class="close__next-name">Medicare Part D <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
           </a>
         </div>
       </div>

@@ -43,7 +43,7 @@
   .sw--f { background: var(--fuel); }
 
   /* read a site: the bespoke move */
-  .read-sec { padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
+  .read-sec { overflow-x: clip; padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
   .read-sec__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sc-8); align-items: center; }
   .read-sec .map { width: min(440px, 100%); justify-self: center; cursor: crosshair; touch-action: manipulation; }
   .pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transition: transform 420ms var(--sc-ease-out); }
@@ -55,7 +55,7 @@
   .site div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); }
   .site dt { font-size: 16px; color: var(--sc-ink-soft); }
   .site dd { margin: 0; font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 700; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem); line-height: 1; font-variant-numeric: tabular-nums; }
-  .site i { grid-column: 1 / -1; height: 5px; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); transition: transform 420ms var(--sc-ease-out); }
+  .site div::after { content: ""; grid-column: 1 / -1; height: 5px; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); transition: transform 420ms var(--sc-ease-out); }
   .fine { margin: var(--sc-4) 0 0; font-size: 14px; line-height: 1.5; color: var(--sc-ink-soft); max-width: 62ch; }
 
   /* pipeline */
@@ -109,8 +109,10 @@
 <body class="project finder">
 <a class="skip" href="#close">Skip to the end</a>
 <div class="sc-grain" aria-hidden="true"></div>
-<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the drawing <small>Routes</small></a>
+<nav aria-label="Site">
+<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Back to the pipeline <small>Projects</small></a>
 <a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
+</nav>
 
 <main>
   <!-- 1. the overlays go down one at a time -->
@@ -139,10 +141,10 @@
         <p class="p-body">A client needed land for a commercial project. The first version of this map covered the Birmingham area, cut the time it took to check a site, and he used it to find 5 to 6 properties that suited him. Try the same idea on any of 594 Alabama places.</p>
         <div class="pick"><label for="place">Choose a place, or tap the map</label><select id="place"></select></div>
         <dl class="site">
-          <div style="--c:var(--people)"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd><i></i></div>
-          <div style="--c:var(--people)"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd><i></i></div>
-          <div style="--c:var(--fuel)"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd><i></i></div>
-          <div style="--c:var(--traffic)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd><i></i></div>
+          <div style="--c:var(--people)"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd></div>
+          <div style="--c:var(--people)"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd></div>
+          <div style="--c:var(--fuel)"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd></div>
+          <div style="--c:var(--traffic)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd></div>
         </dl>
         <p class="vh2" aria-live="polite" data-say></p>
         <p class="fine">Each bar shows where the place ranks among the 594. Residents and jobs are summed for census tracts centred within 10 miles. Sources: Census ACS 2020-24 and LODES 2024, Alabama DOT 2025, OpenStreetMap contributors.</p>
@@ -190,18 +192,18 @@
         <div data-sc-cue="0 1 0 0">
           <p class="p-body">The map is a first screen. Zoning, flood status and price still get confirmed with the people who hold the records.</p>
           <div class="close__row">
-            <a class="btn btn--solid" href="../../index.html#routes">Back to the drawing</a>
+            <a class="btn btn--solid" href="../../index.html#routes">Back to the pipeline</a>
             <a class="btn" href="../../index.html#contact">Get in touch</a>
           </div>
-          <a class="close__next" href="../deepfake-defender/index.html">
+          <a class="close__next" href="../agentic-router/index.html">
             <span class="kicker">Next project</span>
-            <span class="close__next-name">Deepfake Defender <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <span class="close__next-name">Agentic Router <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
           </a>
         </div>
       </div>
       <footer class="close__foot">
         <span>Sravanth Potluri · 2026</span>
-        <a href="../agentic-router/index.html">Previous: Agentic Router</a>
+        <a href="../medicare-part-d/index.html">Previous: Medicare Part D</a>
       </footer>
     </div>
   </section>
@@ -236,7 +238,7 @@
       cells.forEach(function (c) {
         var k = +c.dataset.v, v = p[k];
         c.textContent = k === 6 && !v ? 'No count' : v.toLocaleString('en-US');
-        c.nextElementSibling.style.setProperty('--v', v ? sorted[k].filter(function (o) { return o <= v; }).length / P.length : 0);
+        c.parentNode.style.setProperty('--v', v ? sorted[k].filter(function (o) { return o <= v; }).length / P.length : 0);
       });
       if (speak) say.textContent = p[0] + ': ' + p[3].toLocaleString('en-US') + ' residents, ' + p[4].toLocaleString('en-US') + ' jobs and ' + p[5] + ' fuel stations within 10 miles.';
     }
