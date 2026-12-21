@@ -61,6 +61,18 @@
   // is scroll that moves nothing but the redline. Keep that part short (it was
   // about a screen per sheet, and it read as a page that would not move):
   // trim a span or a hold, not the travel.
+  //
+  // SLOW stretches only the travel, and REST the hold, when the page is laid
+  // out. Everything below still thinks in the original units: warp() turns real
+  // scroll into them and unwarp() turns them back.
+  var SLOW = 1.9, REST = 1.1, bends = [];
+  function bend(v, a, b) {
+    for (var i = 1; i < bends.length - 1 && v > bends[i][a]; i++) {}
+    var p = bends[i - 1], q = bends[i];
+    return p[b] + clamp01((v - p[a]) / (q[a] - p[a])) * (q[b] - p[b]);
+  }
+  function warp(v) { return bend(v, 1, 0); }
+  function unwarp(v) { return bend(v, 0, 1); }
   wps.forEach(function (w) {
     w._span = parseFloat(w.getAttribute('data-span')) || 1;
     w._hold = (w.getAttribute('data-hold') || '0.22 0.6').split(/\s+/).map(parseFloat);
@@ -85,6 +97,8 @@
   var vw = 0, vh = 0, mobile = false, D = 1800;
   var poses = [], knots = [], maxY = 0;
   var s = -1, lastS = -2, lastT = 0;
+  var at = -1, snap = false, settleBy = 900;   // where the page is, in screens; the browser may restore a position in its first moments
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { addEventListener(t, function () { settleBy = 0; }, { passive: true }); });
   var draws = sheets.map(function () { return 0; });
   var drawSet = sheets.map(function () { return -1; });
   var ptr = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -118,13 +132,19 @@
     D = mobile ? 1300 : 1800;
     stage.style.perspective = D + 'px';
 
-    var top = 0;
+    var c = 0, real = 0;
+    bends = [[0, 0]];
     wps.forEach(function (w, k) {
-      w.style.height = (w._span * vh + (k === N - 1 ? vh : 0)) + 'px';
-      w._c = top / vh;
-      top += w._span * vh;
+      var from = real, h = w._hold;
+      w._c = c;
+      [[h[0], SLOW], [h[1] - h[0], REST], [1 - h[1], SLOW]].forEach(function (part) {
+        if (part[0] <= 0) return;
+        c += part[0] * w._span; real += part[0] * w._span * part[1];
+        bends.push([c, real]);
+      });
+      w.style.height = ((real - from) * vh + (k === N - 1 ? vh : 0)) + 'px';
     });
-    maxY = top;
+    maxY = real * vh;
 
     // On a phone every landed sheet sits in a band across the top and the copy
     // reads underneath it. Publish where that band ends so the CSS agrees.
@@ -478,19 +498,24 @@
     var dt = lastT ? Math.min(100, now - lastT) : 16;
     lastT = now;
 
-    var y = clamp(scrollY, 0, maxY);
-    var yv = y / vh;
-    var target = sAt(yv);
-    // the camera eases after the scroll, by elapsed time rather than by frame,
-    // so a slow or dropped frame never leaves it trailing further behind. A
-    // jump of more than CUT of a sheet (a link, a restored position) is cut to,
-    // not flown; one notch of a mouse wheel is always less than that, so it
-    // glides even in a browser that does not smooth its own scrolling.
-    var CUT = 0.6;
-    var jumped = s < 0 || reduce || Math.abs(target - s) > CUT || !render._done;
-    if (s < 0 || reduce || Math.abs(target - s) > CUT) s = target;
-    else s += (target - s) * (1 - Math.pow(0.76, dt / 16.7));
-    if (Math.abs(target - s) < 0.0004) s = target;
+    // The page follows the scroll instead of being nailed to it, and it has a
+    // top speed, in screens a second: one transition always takes about a second
+    // and a half to watch, however hard the wheel is flicked. The further behind
+    // it is, the faster it may go, so a long jump from the menu flies past the
+    // sheets between and still slows down for the last one. It cuts only where
+    // there is nothing to watch: on arrival, on a resize, and for the keyboard.
+    var goal = clamp(scrollY, 0, maxY) / vh;
+    var jumped = snap || at < 0 || reduce || !render._done || now < settleBy;
+    if (jumped) at = goal;
+    else {
+      var gap = goal - at, step = gap * (1 - Math.pow(0.88, dt / 16.7));
+      var top = (0.85 + Math.max(0, Math.abs(gap) - 1.6) * 2.5) * dt / 1000;
+      at += clamp(step, -top, top);
+      if (Math.abs(goal - at) < 0.0004) at = goal;
+    }
+    snap = false;
+    var yv = warp(at);
+    s = sAt(yv);
 
     var fine = fineMQ.matches && !reduce;
     ptr.x += (ptr.tx - ptr.x) * 0.07;
@@ -588,7 +613,7 @@
       // next one is already there as the camera leaves it
       views.forEach(function (v, k) {
         var d = s - k, o = k === near ? 1 : band(0.62, 0.38, Math.abs(d));
-        if (k > near) o = d > -0.62 ? 1 - band(0.38, 0.62, -d) : 0;
+        if (k > near) o = d > -0.8 ? 1 - band(0.5, 0.8, -d) : 0;
         var os = o.toFixed(3);
         if (v._o !== os) { v.style.opacity = os; v.style.visibility = o > 0 ? 'visible' : 'hidden'; v._o = os; }
         if (o > 0 && !reduce) v.firstElementChild.style.transform = 'translate3d(' + (fine ? -ptr.x * 10 : 0).toFixed(1) + 'px,' + ((fine ? -ptr.y * 7 : 0) - clamp(d, -1, 1) * 22).toFixed(1) + 'px,0) scale(' + (1.07 + clamp(d, -1, 1) * 0.05).toFixed(4) + ')';
@@ -755,12 +780,14 @@
     if (k === N - 1) return maxY;
     var w = wps[k];
     var uu = GOTO_U[id] != null ? GOTO_U[id] : (w._hold[0] + w._hold[1]) / 2;
-    return Math.round((w._c + uu * w._span) * vh);
+    return Math.round(unwarp(w._c + uu * w._span) * vh);
   }
   function goTo(id, instant) {
     var yy = holdY(id);
     if (yy == null) return;
-    scrollTo({ top: yy, behavior: instant || reduce ? 'instant' : 'smooth' });
+    // the camera does the easing (see render), so the scroll itself just goes there
+    if (instant) snap = true;
+    scrollTo({ top: yy, behavior: 'instant' });
   }
   function closeMenu() {
     if (!menu.classList.contains('is-open')) return;
@@ -823,6 +850,7 @@
     measure();
     render._done = false;
     scrollTo({ top: Math.round(keep * vh), behavior: 'instant' });
+    snap = true;
   }
 
   // ---- start ----------------------------------------------------------------
@@ -832,7 +860,7 @@
   // arrive on the sheet a link named (again after load, because the browser's
   // own jump to the fragment lands on the section's top edge, mid-flight)
   var start = location.hash.slice(1);
-  function arrive() { if (start && holdY(start) != null) scrollTo({ top: holdY(start), behavior: 'instant' }); }
+  function arrive() { if (start && holdY(start) != null) scrollTo({ top: holdY(start), behavior: 'instant' }); snap = true; }
   arrive();
   if (start) addEventListener('load', function () { requestAnimationFrame(arrive); });
   addEventListener('resize', onResize, { passive: true });

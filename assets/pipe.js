@@ -14,12 +14,12 @@
 
   window.Pipe = function (o) {
     var hero = $('.hero'), stage = $('.hero__stage'), cv = $('.hero__dots'), cx = cv.getContext('2d'), mouth = $('.hero__mouth');
-    var W = 0, H = 0, N = o.n, born = null, mx = 0, P = [], rnd = new Float32Array(N * 2), seed = 7, i;
+    var W = 0, H = 0, N = o.n, born = null, mx = 0, sunk = -1, P = [], rnd = new Float32Array(N * 2), seed = 7, i;
     for (i = 0; i < N * 2; i++) { seed = (seed * 16807) % 2147483647; rnd[i] = seed / 2147483647; }
     for (i = 0; i < N; i++) P.push(o.dot(i));
     function draw(settle) {
       if (!W) return;
-      var p = reduce ? 0 : clamp(scrollY / Math.max(1, hero.offsetHeight - innerHeight)), a = settle === undefined ? 1 : settle, small = W < 861;
+      var p = reduce ? 0 : Math.max(0, sunk), a = settle === undefined ? 1 : settle, small = W < 861;
       var mh = small ? H * 0.38 : Math.min(H * 0.8, W * 0.42 / o.aspect), mw = mh * o.aspect;
       var ox = Math.min(small ? (W - mw) / 2 : mx - mw / 2, W - mw - 20), oy = small ? H - mh - 74 : 64 + (H - 64 - 70 - mh) / 2, ty = H - 58, k = mh / 1000, e = 1 - Math.pow(1 - a, 3);
       cx.clearRect(0, 0, W, H);
@@ -66,10 +66,21 @@
       place();
     }
     var links = $$('.bar__nav a'), targets = links.map(function (a) { return $(a.hash); });
-    function place() {
-      var line = innerHeight * 0.62;
+    // A packet and the pour both have a top speed, so a fast scroll never skips
+    // them. Anything already off the screen just finishes.
+    var lastT = 0, busy = false;
+    function chase(v, goal, secs, dt, cut) {
+      if (cut || reduce || v < 0) return goal;
+      var top = dt / 1000 / secs, d = (goal - v) * (1 - Math.pow(0.86, dt / 16.7)); d = d > top ? top : d < -top ? -top : d;
+      return Math.abs(goal - v) < 0.002 ? goal : (busy = true, v + d);
+    }
+    function place(now) {
+      var dt = now && lastT ? Math.min(60, now - lastT) : 16, line = innerHeight * 0.62; lastT = now || 0; busy = false;
+      var pour = clamp(scrollY / Math.max(1, hero.offsetHeight - innerHeight)), was = sunk;
+      sunk = chase(sunk, pour, 1.8, dt, !now || scrollY > hero.offsetHeight);
+      if (born === true && sunk !== was) draw();
       legs.forEach(function (L, i) {
-        var b = L.el.getBoundingClientRect(), p = clamp((line - b.top) / b.height);
+        var b = L.el.getBoundingClientRect(), goal = clamp((line - b.top) / b.height), p = chase(L.p, goal, 1.3, dt, !now || b.bottom < 0 || b.top > innerHeight);
         if (machines[i]) machines[i].classList.toggle('is-on', p > 0.96);
         if (p === L.p) return; L.p = p;
         L.flow.style.strokeDashoffset = L.len * (1 - p); L.flow.style.opacity = p > 0 ? 1 : 0;
@@ -86,10 +97,8 @@
       measure(); draw(born || reduce ? undefined : 0);
     }
     var due = false;
-    addEventListener('scroll', function () {
-      if (due) return; due = true;
-      requestAnimationFrame(function () { due = false; place(); if (born === true && scrollY < hero.offsetHeight) draw(); });
-    }, { passive: true });
+    function tick(t) { place(t); if (busy) requestAnimationFrame(tick); else { due = false; lastT = 0; } }
+    addEventListener('scroll', function () { if (!due) { due = true; requestAnimationFrame(tick); } }, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(layout).observe($('main'));
     addEventListener('resize', layout);
     layout();
