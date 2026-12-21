@@ -42,6 +42,14 @@ body.home { min-height: 100%; }
 .view { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
 .view:first-child { opacity: 1; }
 .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.flow { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+[data-look="flow"] .flow { display: block; } [data-look="flow"] .view img { display: none; }
+[data-look="flow"] .view::after { background: linear-gradient(90deg, rgb(8 14 26 / 0.62), rgb(8 14 26 / 0) 46%); }
+[data-look="flow"] .view--r::after { background: linear-gradient(270deg, rgb(8 14 26 / 0.66), rgb(8 14 26 / 0) 46%); }
+[data-look="flow"] .view--b::after { background: linear-gradient(0deg, rgb(8 14 26 / 0.72), rgb(8 14 26 / 0) 50%); }
+@media (max-width: 860px) { [data-look="flow"] .view::after { background: rgb(8 14 26 / 0.2) !important; } }
+[data-look="flow"] .ai-note { display: none; }
+[data-look="real"] .view img { filter: brightness(0.62) saturate(0.85); }
 /* the dark side of each room is where its words go */
 .view::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 14 26 / 0.86), rgb(8 14 26 / 0.56) 34%, rgb(8 14 26 / 0) 62%); }
 .view--r::after { background: linear-gradient(270deg, rgb(8 14 26 / 0.9), rgb(8 14 26 / 0.74) 30%, rgb(8 14 26 / 0) 64%); }
