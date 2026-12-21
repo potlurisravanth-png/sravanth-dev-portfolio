@@ -7,11 +7,11 @@
   'use strict';
   var cv = document.querySelector('.flow'); if (!cv) return;
   var cx = cv.getContext('2d'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var W = 0, H = 0, N = 0, P = [], T = 0, TAU = Math.PI * 2, last = -1, glow;
+  var W = 0, H = 0, N = 0, P = [], T = 0, TAU = Math.PI * 2, last = -1, glow, slow = 0, dpr = Math.min(1.5, devicePixelRatio || 1);
   function r(i, k) { var v = Math.sin(i * k + k) * 43758.5453; return v - Math.floor(v); }
+  function fit() { cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); last = -1; }
   function size() {
-    var d = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-    cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    W = innerWidth; H = innerHeight; fit();
     glow = cx.createRadialGradient(W * 0.62, H * 0.42, 0, W * 0.62, H * 0.42, Math.max(W, H) * 0.75); glow.addColorStop(0, '#12264A'); glow.addColorStop(0.55, '#0B1730'); glow.addColorStop(1, '#070D19');
     N = W < 861 ? 700 : 1700; P = [];
     for (var i = 0; i < N; i++) P.push({ a: r(i, 12.9898), b: r(i, 78.233), c: r(i, 37.719), v: 0.6 + r(i, 93.17) * 0.8, x: null, y: 0 });
@@ -77,6 +77,9 @@
   window.homeFlow = function (s, dt) {
     if (cv.offsetParent === null && getComputedStyle(cv).display === 'none') return;
     if (reduce) { if (Math.abs(s - last) < 0.02) return; T = 8; } else T += Math.min(50, dt) / 1000;
+    // a slow machine gets fewer lights instead of a slow page
+    slow += dt > 26 ? 1 : slow > 0 ? -1 : 0;
+    if (slow > 24 && N > 450) { N = Math.round(N * 0.72); slow = 0; if (N < 1000 && dpr > 1) { dpr = 1; fit(); } }
     var jump = Math.abs(s - last) > 0.5 || reduce; last = s;
     if (jump || beat++ % 4 === 0) readCopy();
     var k = Math.max(0, Math.min(7, Math.floor(s))), f = sm((s - k - 0.18) / 0.64), A = SCENE[k], B = SCENE[Math.min(7, k + 1)];
