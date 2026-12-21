@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Property &amp; Land Finder · Sravanth Potluri</title>
 <meta name="description" content="A single-page map that puts traffic, population, jobs, fuel stations, zoning and flood data together, so a site can be judged in one place.">
-<meta name="theme-color" content="#EDF2E8">
+<meta name="theme-color" content="#EEF1F2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='%23F9FAFA' stroke='%2314181D' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='3.5' fill='none' stroke='%23D2381C' stroke-width='2'/%3E%3Cpath d='M11 14.5V27' stroke='%23D2381C' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,12 +13,13 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/project.css">
 <style>
-  /* A survey sheet on a light table: quad-map green, overprint magenta, and
-     clear overlays laid on one at a time. Each colour is one layer, everywhere. */
+  /* The homepage's own palette: drafting paper, ink and the red line. Grey is
+     people, red is traffic, ink is fuel. */
   :root {
-    --sc-canvas: #EDF2E8; --sc-surface: #FFFFFF; --sc-ink: #17271D; --sc-ink-soft: #4A5C50;
-    --sc-accent: #A3246B; --sc-accent-ink: #FFFFFF; --rule: #C9D5C6; --people: #2E6B44; --fuel: #0F3D8C;
-    --sc-shadow-color: 140 30% 22%; --sc-gutter: clamp(1.25rem, 5vw, 5rem); --tab-bg: #FFFFFF;
+    --sc-canvas: #EEF1F2; --sc-surface: #F9FAFA; --sc-ink: #14181D; --sc-ink-soft: #4E5964;
+    --sc-accent: #D2381C; --sc-accent-ink: #FFFFFF; --rule: #CFD5D9; --alt: #F9FAFA;
+    --people: #7C8893; --traffic: #D2381C; --fuel: #14181D;
+    --sc-shadow-color: 210 20% 25%; --sc-gutter: clamp(1.25rem, 5vw, 5rem); --tab-bg: #F9FAFA;
   }
   body.finder { background: var(--sc-canvas); }
   .finder .sc-grain { opacity: 0.025; }
@@ -26,7 +27,6 @@
 
   .map { position: relative; aspect-ratio: 950 / 1500; }
   .lay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .lay--people { mix-blend-mode: normal; }
 
   /* hero: the overlays go down as you scroll */
   .hero__stage { height: 100svh; overflow: clip; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: var(--sc-7); padding: 0 var(--sc-gutter); }
@@ -39,18 +39,18 @@
   .key li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
   .key b { margin-left: auto; font-family: var(--sc-font-display); font-stretch: 84%; font-weight: 680; font-size: 20px; font-variant-numeric: tabular-nums; }
   .sw { width: 16px; height: 16px; flex: none; background: var(--people); }
-  .sw--t { background: var(--sc-accent); border-radius: 50%; }
+  .sw--t { background: var(--traffic); border-radius: 50%; }
   .sw--f { background: var(--fuel); }
 
   /* read a site: the bespoke move */
-  .read-sec { padding: var(--sc-section) var(--sc-gutter); background: #F6F9F3; }
+  .read-sec { padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
   .read-sec__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sc-8); align-items: center; }
   .read-sec .map { width: min(440px, 100%); justify-self: center; cursor: crosshair; touch-action: manipulation; }
   .pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; transition: transform 420ms var(--sc-ease-out); }
   .pin::before { content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid var(--sc-ink); border-radius: 50%; background: rgb(255 255 255 / 0.55); box-shadow: 0 0 0 2px #FFFFFF; }
   .pick { display: grid; gap: 6px; max-width: 420px; margin: var(--sc-5) 0; }
   .pick label { font-size: 15px; color: var(--sc-ink-soft); }
-  .pick select { min-height: 48px; padding: 0 12px; border: 1px solid var(--sc-ink); border-radius: var(--r-2); background: #FFFFFF; color: var(--sc-ink); font: inherit; font-size: 17px; }
+  .pick select { min-height: 48px; padding: 0 12px; border: 1px solid var(--sc-ink); border-radius: var(--r-2); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-size: 17px; }
   .site { margin: 0; border-top: 2px solid var(--sc-ink); }
   .site div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); }
   .site dt { font-size: 16px; color: var(--sc-ink-soft); }
@@ -73,12 +73,12 @@
   .guard { font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 640; font-size: var(--sc-t-xl); line-height: 1.15; letter-spacing: -0.02em; }
 
   /* agents and build notes */
-  .more { padding: var(--sc-section) var(--sc-gutter); background: #F6F9F3; }
+  .more { padding: var(--sc-section) var(--sc-gutter); background: var(--alt); }
   .more__wrap { max-width: var(--sc-maxw); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--sc-8); align-items: start; }
   .tools { list-style: none; margin: var(--sc-5) 0 0; padding: 0; border-top: 1px solid var(--sc-ink); }
   .tools li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
   .tools code { font-size: 15px; color: var(--sc-accent); }
-  .notes { background: #FFFFFF; border: 1px solid var(--rule); padding: 26px 28px; }
+  .notes { background: var(--sc-surface); border: 1px solid var(--rule); padding: 26px 28px; }
   .notes h3 { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 86%; font-weight: 680; font-size: 20px; }
   .notes dl { margin: 0; display: grid; gap: 14px; }
   .notes dt { font-weight: 620; font-size: 15px; }
@@ -142,7 +142,7 @@
           <div style="--c:var(--people)"><dt>Residents within 10 miles</dt><dd data-v="3">0</dd><i></i></div>
           <div style="--c:var(--people)"><dt>Jobs within 10 miles</dt><dd data-v="4">0</dd><i></i></div>
           <div style="--c:var(--fuel)"><dt>Fuel stations within 10 miles</dt><dd data-v="5">0</dd><i></i></div>
-          <div style="--c:var(--sc-accent)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd><i></i></div>
+          <div style="--c:var(--traffic)"><dt>Busiest road within 2 miles, vehicles a day</dt><dd data-v="6">0</dd><i></i></div>
         </dl>
         <p class="vh2" aria-live="polite" data-say></p>
         <p class="fine">Each bar shows where the place ranks among the 594. Residents and jobs are summed for census tracts centred within 10 miles. Sources: Census ACS 2020-24 and LODES 2024, Alabama DOT 2025, OpenStreetMap contributors.</p>
