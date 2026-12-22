@@ -451,6 +451,13 @@ body.home { min-height: 100%; }
 }
 .js .copy--contact { left: calc(var(--inset) + var(--pad) + 8px); top: 47%; translate: 0 -50%; width: min(46vw, 600px); }
 
+/* the two university projects, inside the master's sheet */
+.built__h { margin: var(--sc-5) 0 0; padding-top: var(--sc-4); border-top: 1px solid var(--line-strong); font-family: var(--sc-font-display); font-stretch: 88%; font-weight: 640; font-size: 1.1rem; line-height: 1.2; }
+.built { list-style: none; margin: var(--sc-3) 0 0; padding: 0; display: grid; gap: var(--sc-3); }
+.built a { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; color: var(--sc-ink); font-weight: 580; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.built a svg { width: 13px; height: 13px; }
+.built span { display: block; font-size: var(--sc-t-sm); line-height: 1.45; color: var(--sc-ink-soft); }
+
 /* -------------------------------------------------------------- projects -- */
 .more { margin-top: var(--sc-5); gap: 8px; }
 .more svg { width: 14px; height: 14px; }
@@ -672,6 +679,7 @@ body.home { min-height: 100%; }
   .copy .stat { margin-top: 8px; padding-top: 8px; } .copy .stat strong { font-size: 1.5rem; }
   .more { margin-top: 8px; min-height: 44px; }
   .copy .small { font-size: 0.8125rem; margin-top: 6px; }
+  .built__h { margin-top: 8px; padding-top: 8px; font-size: 1rem; } .built { margin-top: 4px; gap: 4px; } .built span { font-size: 0.8125rem; line-height: 1.35; }
   .ports { gap: 6px; } .ports a { padding: 6px 30px 6px 10px; gap: 2px; } .ports__name { font-size: 15px; } .ports__say { font-size: 12.5px; line-height: 1.32; }
   .form { grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; } .field textarea { min-height: 52px; height: 52px; }
   .reach { margin-top: 10px; gap: 6px; } .reach .btn { padding: 0 11px; font-size: 0.875rem; }
@@ -682,3 +690,10 @@ body.home { min-height: 100%; }
   .form { gap: 8px 12px; margin-top: 10px; } .field textarea { min-height: 56px; height: 56px; }
   .reach { margin-top: 12px; } .copy .colophon { margin-top: 10px; }
 }
+
+/* where each picture sits: the river runs between the name and the stack, and
+   the marked lot shows below the land finder's words */
+.view--first img, .view:first-child img { object-position: 92% 50%; }
+.view img[src*="lot"] { object-position: 42% 50%; }
+@media (max-width: 860px) { .view:first-child img { object-position: 74% 50%; } .view img[src*="lot"] { object-position: 72% 50%; } }
+@media (min-width: 861px) { .view:has(img[src*="lot"])::after { background: linear-gradient(180deg, rgb(8 14 26 / 0.62), rgb(8 14 26 / 0.56) 54%, rgb(8 14 26 / 0) 66%), linear-gradient(270deg, rgb(8 14 26 / 0.6), rgb(8 14 26 / 0.42) 34%, rgb(8 14 26 / 0) 64%); } }
