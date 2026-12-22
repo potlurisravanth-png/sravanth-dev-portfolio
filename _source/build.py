@@ -513,48 +513,141 @@ def plate_decisions():
     g.append(text(kx + 46, ky - 10, "PASS", "tr", o=0.62, dur=0.05))
     g.append(path("M853 244V346M845 256l8 -12l8 12M845 334l8 12l8 -12", "r", o=0.7, dur=0.1))
     g.append(text(843, 300, "RECONCILED", "tr", "end", o=0.78, dur=0.06))
-    return svg("decisions", "DECISIONS", "AGENTIC ROUTER", "".join(g))
+    return svg("decisions", "AGENTIC ROUTER", "ONE REQUEST, START TO FINISH", "".join(g))
 
 
-# --------------------------------------------------------------- ROUTES --
-ROUTES = [
-    ("medicare", "DATA PIPELINES", 210),
-    ("finder", "DATA + AI AGENTS", 356),
-    ("router", "AI SYSTEMS", 502),
-]
-CLASSIFY_ROWS = ["SIGNAL", "ENTERPRISE", "ARCHITECTURE", "MODELS", "DECISIONS"]
+# ------------------------------------------------------------- MEDICARE --
+def plate_medicare():
+    g = []
+    # the source: a stack of pages
+    for i in range(5):
+        g.append(rect(92 + i * 9, 262 - i * 9, 92, 116, "k" if i == 4 else "k2", rx=2))
+    for i in range(5):
+        g.append(line(140, 250 + i * 18, 208 - (i % 2) * 14, 250 + i * 18, "k2"))
+    g.append(text(92, 404, "58 PAGES", "t"))
+    # every prescriber, with the withheld counts marked, never dropped
+    gx, gy, c, cols, rows = 300, 190, 24, 10, 10
+    hid = {3, 8, 11, 12, 17, 19, 20, 24, 26, 31, 33, 35, 38, 40, 45, 47, 49, 52, 56, 58, 60, 61, 64, 67, 69,
+           72, 74, 75, 78, 81, 83, 86, 88, 90, 91, 93, 95, 96, 98, 99, 54, 28}
+    for r_ in range(rows):
+        for c_ in range(cols):
+            x, y = gx + c_ * c, gy + r_ * c
+            if r_ * cols + c_ in hid:
+                g.append(path(f"M{x + 3} {y + 18}L{x + 18} {y + 3}M{x + 10} {y + 19}L{x + 19} {y + 10}M{x + 3} {y + 10}L{x + 10} {y + 3}", "k2"))
+    for i in range(cols + 1):
+        g.append(line(gx + i * c, gy, gx + i * c, gy + rows * c, "k2"))
+    for i in range(rows + 1):
+        g.append(line(gx, gy + i * c, gx + cols * c, gy + i * c, "k2"))
+    g.append(rect(gx, gy, cols * c, rows * c, "k"))
+    g.append(text(gx, gy - 14, "ONE SQUARE = 1% OF PRESCRIBERS", "ts"))
+    g.append(text(gx, gy + rows * c + 28, "HATCHED: COUNT HIDDEN, NOT ZERO", "ts"))
+    # the average against the middle
+    bx = 640
+    g.append(text(bx, 206, "AVERAGE", "ts"))
+    g.append(rect(bx, 218, 252, 34, "k"))
+    g.append(text(bx, 290, "MIDDLE PRESCRIBER", "ts"))
+    g.append(rect(bx, 302, 252 * 19141 / 291946, 34, "k"))
+    g.append(line(bx, 196, bx, 356, "k"))
+    # a page to read
+    g.append(rect(640, 418, 252, 118, "k", rx=4))
+    g.append(line(640, 442, 892, 442, "k2"))
+    for i, h in enumerate([22, 44, 34, 60, 50]):
+        g.append(rect(656 + i * 20, 526 - h, 12, h, "k2"))
+    for i in range(3):
+        g.append(line(780, 464 + i * 22, 876 - i * 14, 464 + i * 22, "k2"))
+    g.append(arrow([(224, 310), (294, 310)], "r", o=0.06, dur=0.12))
+    g.append(arrow([(540, 310), (590, 310), (590, 235), (634, 235)], "r", o=0.22, dur=0.12))
+    g.append(path(f"M{bx + 17} 319H{bx + 40}", "r", o=0.4, dur=0.05))
+    g.append(text(bx + 48, 324, "USE THIS ONE", "tr", o=0.46, dur=0.08))
+    g.append(arrow([(590, 310), (590, 478), (634, 478)], "r", o=0.6, dur=0.14))
+    return svg("medicare", "MEDICARE PART D", "ALABAMA · PUBLIC CMS DATA", "".join(g))
+
+
+# --------------------------------------------------------------- FINDER --
+AL = [(-88.20, 35.00), (-85.61, 34.98), (-85.18, 32.87), (-84.96, 32.42), (-85.07, 31.96), (-85.05, 31.54),
+      (-85.00, 31.00), (-87.60, 31.00), (-87.63, 30.87), (-87.40, 30.67), (-87.52, 30.28), (-88.02, 30.23),
+      (-87.90, 30.55), (-88.02, 30.74), (-88.13, 30.34), (-88.40, 30.37), (-88.47, 31.90)]
+
+
+def plate_finder():
+    g = []
+    srcs = ["TRAFFIC", "PEOPLE", "JOBS", "FUEL"]
+    for i, lab in enumerate(srcs):
+        y = 196 + i * 82
+        g.append(rect(92, y, 118, 46, "k", rx=4))
+        g.append(text(151, y + 28, lab, "t", "middle"))
+    # the agents that go and collect it
+    for i in range(3):
+        y = 236 + i * 92
+        g.append(circle(338, y, 27, "k"))
+        g.append(circle(338, y, 4, "k dot"))
+        g.append(text(338, y + 46, "AGENT", "ts", "middle"))
+    # the rules every record has to pass
+    kx, ky, ks = 470, 328, 46
+    g.append(path(f"M{kx - ks} {ky}L{kx} {ky - ks}L{kx + ks} {ky}L{kx} {ky + ks}Z", "k"))
+    g.append(text(kx, ky + 5, "RULES", "t", "middle"))
+    # one map
+    kx0, ky0, sc = 610, 92, 91
+
+    def ll(lon, lat):
+        return kx0 + (lon + 88.47) * sc * 0.84, ky0 + (35.0 - lat) * sc
+
+    g.append(path("M" + "L".join(f"{f(x)} {f(y)}" for x, y in (ll(*p) for p in AL)) + "Z", "k"))
+    for lon, lat in [(-86.8, 33.52), (-86.3, 32.37), (-88.04, 30.69), (-86.59, 34.73), (-87.57, 33.21), (-85.39, 31.22)]:
+        x, y = ll(lon, lat)
+        g.append(circle(x, y, 3.4, "k dot"))
+    for i, lab in enumerate(srcs):
+        y = 219 + i * 82
+        t = 236 + min(i, 2) * 92
+        g.append(path(f"M210 {y}C262 {y} 262 {t} 309 {t}", "r", o=round(0.05 + i * 0.03, 2), dur=0.12))
+    for i in range(3):
+        y = 236 + i * 92
+        g.append(path(f"M366 {y}C398 {y} 398 {ky} {kx - ks - 4} {ky}", "r", o=0.26, dur=0.1))
+    g.append(arrow([(kx + ks, ky), (598, ky)], "r", o=0.38, dur=0.08))
+    x1, y1 = ll(-86.8, 33.52)
+    x2, y2 = ll(-86.3, 32.37)
+    g.append(circle(x1, y1, 11, "rr", o=0.5, dur=0.06))
+    g.append(circle(x2, y2, 11, "rr", o=0.56, dur=0.06))
+    g.append(path(f"M{f(x1 + 11)} {f(y1)}C{f(x1 + 48)} {f(y1 + 20)} {f(x2 + 40)} {f(y2 - 40)} {f(x2 + 8)} {f(y2 - 8)}", "r", o=0.62, dur=0.12))
+    g.append(text(x2 + 20, y2 + 26, "COMPARE", "tr", o=0.74, dur=0.06))
+    return svg("finder", "LAND FINDER", "ALABAMA · 594 PLACES", "".join(g))
+
+
+# ------------------------------------------------------------- PROJECTS --
+PORT_X = 420   # the project links sit just right of these terminals (see home.js)
+ROUTES = [("medicare", 170), ("finder", 330), ("router", 490)]
 
 
 def plate_routes():
+    """Three projects, drawn alike: same frame, same size, same weight."""
     g = []
-    # incoming thread from the axis
-    g.append(path(f"M{PIERCE[0]} {PIERCE[1] + 6}V236", "r", o=0.0, dur=0.12))
-    # classifier
-    x, y, w, h = 92, 238, 268, 236
-    g.append(rect(x, y, w, h, "k", rx=12))
-    g.append(line(x, y + 34, x + w, y + 34, "k"))
-    g.append(text(x + 14, y + 23, "CLASSIFIER", "t"))
-    g.append(text(x + w - 14, y + 23, "DWELL", "ts", "end"))
-    for i, lab in enumerate(CLASSIFY_ROWS):
-        ry = y + 66 + i * 36
-        g.append(text(x + 14, ry + 4, lab, "ts t--row"))
-        g.append(line(x + 132, ry, x + w - 16, ry, "k2 track"))
-        # live bar: length set from the visitor's own reading time
-        g.append(f'<line class="dwell-bar" data-row="{i}" x1="{x + 132}" y1="{ry}" '
-                 f'x2="{x + 132}" y2="{ry}"/>')
-    ox, oy = x + w, y + h / 2
-    g.append(circle(ox, oy, 5, "k dot"))
-    for slug, lab, py in ROUTES:
-        d = f"M{ox + 6} {oy}H420C470 {oy} 470 {py} 520 {py}H{PORT_X - 12}"
+    for slug, py in ROUTES:
+        d = f"M{PIERCE[0]} {PIERCE[1] + 6 if slug != 'medicare' else PIERCE[1] + 6}V{py - 14}Q{PIERCE[0]} {py} {PIERCE[0] + 14} {py}H214"
         g.append(path(d, "ks route-base"))
         g.append(f'<path class="r r--route" data-route="{slug}" pathLength="1" d="{d}"/>')
-        g.append(text(530, py - 12, lab, "t t--port"))
+        g.append(rect(214, py - 58, 156, 116, "k", rx=6))
+        g.append(line(370, py, PORT_X - 9, py, "k2"))
         g.append(circle(PORT_X, py, 9, "k port"))
         g.append(f'<circle class="port-ring" data-route="{slug}" cx="{PORT_X}" cy="{py}" r="17"/>')
-    return svg("routes", "ROUTES", "THREE PROJECTS", "".join(g))
-
-
-PORT_X = 700  # the project links sit just right of these terminals (see home.js)
+    # medicare: a few squares, some of them hidden
+    for r_ in range(5):
+        for c_ in range(7):
+            x, y = 226 + c_ * 19, 122 + r_ * 19
+            g.append(rect(x, y, 14, 14, "k2"))
+            if (r_ * 7 + c_) % 12 in (1, 4, 6, 9, 11):
+                g.append(path(f"M{x + 2} {y + 12}L{x + 12} {y + 2}", "k2"))
+    # finder: the state and two places in it
+    sc = 19
+    pts = [(268 + (lo + 88.47) * sc * 0.84, 283 + (35.0 - la) * sc) for lo, la in AL]
+    g.append(path("M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z", "k"))
+    g.append(circle(295, 311, 3, "k dot"))
+    g.append(circle(303, 333, 3, "k dot"))
+    # router: one way in, three ways out
+    g.append(circle(238, 490, 5, "k dot"))
+    for y in (456, 490, 524):
+        g.append(path(f"M243 490C288 490 286 {y} 326 {y}", "k" if y == 524 else "k2"))
+        g.append(circle(334, y, 7, "k"))
+    return svg("routes", "PROJECTS", "THREE OF THEM", "".join(g))
 
 
 PLATES = {
@@ -562,6 +655,8 @@ PLATES = {
     "enterprise": plate_enterprise,
     "architecture": plate_architecture,
     "models": plate_models,
+    "medicare": plate_medicare,
+    "finder": plate_finder,
     "decisions": plate_decisions,
     "routes": plate_routes,
 }

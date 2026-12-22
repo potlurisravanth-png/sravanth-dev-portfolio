@@ -1,17 +1,16 @@
 /* ============================================================================
-   home.js: the exploded stack, and the page that routes its reader.
+   home.js: the exploded stack, and the camera that descends through it.
 
-   One fixed 3D stage holds six drawing sheets. The only things in document
-   flow are the eight waypoint sections, which are invisible scroll markers
+   One fixed 3D stage holds seven drawing sheets. The only things in document
+   flow are the nine waypoint sections, which are invisible scroll markers
    (data-sc-act="flow") carrying the real, semantic copy. Scroll position maps
-   to a camera parameter s (0 = overview, 1..6 = landed on a sheet, 7 =
+   to a camera parameter s (0 = overview, 1..7 = landed on a sheet, 8 =
    contact) through a monotone curve that arrives quickly, settles while the
    copy is read, and leaves.
 
-   The signature: while you read, the page measures how long each sheet's copy
-   was on screen. At the Routes sheet a classifier weighs that time, draws the
-   route to the matching project, and prints a receipt saying why. Nothing is
-   sent or stored, and every route stays open.
+   The three projects each get a sheet of their own, and then share one sheet
+   where pointing at any of them shows its description. Behind the drawing, the
+   scenes form one tall world that the camera travels down.
 
    The engine (scrollcraft.js) is mounted for act bookkeeping and sc-ready. It
    is not edited; everything bespoke lives here.
@@ -40,8 +39,8 @@
   var paper = document.querySelector('.paper');
   var views = [].slice.call(document.querySelectorAll('.view'));
   var wps = [].slice.call(document.querySelectorAll('.waypoint'));
-  var N = wps.length;          // 8 waypoints
-  var NS = sheets.length;      // 6 sheets
+  var N = wps.length;          // 9 waypoints
+  var NS = sheets.length;      // 7 sheets
   var NAMES = wps.map(function (w) {
     var a = document.querySelector('.strip__list a[data-goto="' + w.id + '"]');
     return a ? a.textContent.trim() : w.id;
@@ -53,7 +52,7 @@
 
   var G = 900;                 // spacing between sheets along the stack, px
   var PIERCE = [140 - 480, 140 - 320];
-  var PORT_X = 700 - 480;
+  var PORT_X = 420 - 480;
 
   // Pace. A sheet's span is how much scroll it owns, in screens, and its hold is
   // the part of that span where the camera rests on it. The camera needs about
@@ -86,7 +85,6 @@
         // in by the time the sheet lands, out as it starts to lift (see the hold above)
         win: (el.getAttribute('data-win') || '0.08 0.22 0.62 0.76').split(/\s+/).map(parseFloat),
         fixedPos: el.classList.contains('copy--routes'),
-        quiet: el.classList.contains('copy--quiet'),
         op: -1, tf: ''
       });
     });
@@ -103,20 +101,6 @@
   var drawSet = sheets.map(function () { return -1; });
   var ptr = { x: 0, y: 0, tx: 0, ty: 0 };
   var current = -1;
-  var dwell = [0, 0, 0, 0, 0, 0, 0, 0];
-  // Reading time lives in this tab's session only, so a trip into a project and
-  // back keeps the same receipt. It never leaves the browser.
-  try {
-    var kept = JSON.parse(sessionStorage.getItem('sp-dwell') || 'null');
-    if (kept && kept.length === dwell.length) dwell = kept.map(function (v) { return +v || 0; });
-  } catch (e) {}
-  var keptAt = 0;
-  function keepDwell(now) {
-    if (now - keptAt < 1000) return;
-    keptAt = now;
-    try { sessionStorage.setItem('sp-dwell', JSON.stringify(dwell.map(function (v) { return +v.toFixed(2); }))); } catch (e) {}
-  }
-
   // ---- layout -------------------------------------------------------------
   function rectOf(el) {
     var t = el.style.transform;
@@ -154,8 +138,6 @@
     buildKnots();
     computePoses();
     setWeights();
-    layoutReceipt();
-    cleared = false;   // the hidden receipt's offset depends on its new height
   }
 
   // Scroll (in viewport heights) to camera parameter s. Each waypoint arrives
@@ -324,7 +306,7 @@
         else {
           // sheet and copy read as one group, sitting a little above centre
           var bandH = (R - L) * 640 / 960, sh = 0;
-          if (k !== 6) {
+          if (k !== N - 2) {
             var free = B - T - bandH - 16 - copy.offsetHeight;
             sh = Math.max(0, Math.round(free * 0.32));
             wps[k].querySelectorAll('.copy').forEach(function (el) {
@@ -405,91 +387,28 @@
     return p;
   }
 
-  // ---- receipt geometry -----------------------------------------------------
-  var receipt = document.querySelector('.receipt');
-  var paperEl = receipt && receipt.querySelector('.receipt__paper');
-  var rows = paperEl ? [].slice.call(paperEl.querySelectorAll('.rc')) : [];
-  var rowBottoms = [], paperH = 0;
-  function layoutReceipt() {
-    if (!paperEl) return;
-    var vis = rows.filter(function (r) { return r.offsetParent !== null; });
-    rows._vis = vis;
-    paperH = paperEl.offsetHeight;
-    rowBottoms = vis.map(function (r) { return r.offsetTop + r.offsetHeight; });
-  }
-
-  // ---- routing ------------------------------------------------------------
-  // [Agentic Router, Medicare Part D, Property & Land Finder]
-  var WEIGHTS = {
-    1: [0.2, 0.4, 0.4],   // Signal
-    2: [0.0, 0.7, 0.3],   // Enterprise
-    3: [0.1, 0.3, 0.6],   // Architecture
-    4: [0.6, 0.0, 0.4],   // Models
-    5: [1.0, 0.0, 0.0]    // Decisions
-  };
-  var ROUTES = ['router', 'medicare', 'finder'];
-  var PROJECT = ['Agentic Router', 'Medicare Part D', 'Property & Land Finder'];
-  var routeSheet = sheets[NS - 1];
-  var routePaths = ROUTES.map(function (r) { return routeSheet.querySelector('.r--route[data-route="' + r + '"]'); });
-  var portRings = ROUTES.map(function (r) { return routeSheet.querySelector('.port-ring[data-route="' + r + '"]'); });
-  var bars = [].slice.call(routeSheet.querySelectorAll('.dwell-bar'));
-  var portsList = document.querySelector('.ports');
+  // ---- the projects sheet ---------------------------------------------------
+  // Three projects, one place to read about each. Pointing at a project, or
+  // reaching it with the keyboard, shows its description and lights its line.
+  var ROUTES = ['medicare', 'finder', 'router'], PORT_Y = [170 - 320, 330 - 320, 490 - 320];
+  var routeSheet = sheets[NS - 1], portsList = document.querySelector('.ports');
   var portLinks = ROUTES.map(function (r) { return portsList.querySelector('a[data-route="' + r + '"]'); });
   var portItems = portLinks.map(function (a) { return a.parentNode; });
-  var statusEl = document.querySelector('[data-out="status"]');
-  var decided = false, pick = 0, printed = 0, routeDraw = 0, barFill = 0, barNorm = [0, 0, 0, 0, 0];
-  var PORT_Y = [502, 210, 356].map(function (y) { return y - 320; });
-
-  function decide() {
-    var total = 0, sc = [0, 0, 0];
-    for (var k = 1; k <= 5; k++) {
-      total += dwell[k];
-      for (var j = 0; j < ROUTES.length; j++) sc[j] += dwell[k] * WEIGHTS[k][j];
-    }
-    var reason;
-    pick = 0;
-    if (total < 0.5) {
-      reason = 'You came straight here, so it chose the flagship.';
-    } else if (total < 4) {
-      reason = 'You moved quickly, so it chose the flagship.';
-    } else {
-      for (j = 1; j < ROUTES.length; j++) if (sc[j] > sc[pick] + 1e-9) pick = j;
-      var best = 1, bv = -1;
-      for (k = 1; k <= 5; k++) { var v = dwell[k] * WEIGHTS[k][pick]; if (v > bv) { bv = v; best = k; } }
-      reason = 'Most of the weight came from your time on ' + NAMES[best] + '.';
-    }
-    var mx = 0;
-    for (k = 1; k <= 5; k++) mx = Math.max(mx, dwell[k]);
-    barNorm = [1, 2, 3, 4, 5].map(function (k) { return mx ? dwell[k] / mx : 0; });
-
-    // fill the receipt
-    for (k = 1; k <= 5; k++) {
-      var d = document.querySelector('[data-dwell="' + k + '"]');
-      if (d) d.textContent = dwell[k].toFixed(1) + ' s';
-    }
-    for (j = 0; j < ROUTES.length; j++) {
-      var cell = document.querySelector('[data-score="' + j + '"]');
-      if (cell) {
-        cell.textContent = (total ? sc[j] / total : 0).toFixed(2);
-        cell.parentNode.classList.toggle('is-max', j === pick && total >= 4);
-      }
-    }
-    document.querySelector('[data-out="route"]').textContent = PROJECT[pick];
-    document.querySelector('[data-out="reason"]').textContent = reason;
-
-    routePaths.forEach(function (p, j) { p.style.setProperty('--draw', 0); });
-    portRings.forEach(function (r) { r.classList.remove('is-on'); });
-    portLinks.forEach(function (a, j) {
-      a.classList.toggle('is-routed', j === pick);
-      if (j === pick) a.setAttribute('aria-describedby', 'receipt-cap'); else a.removeAttribute('aria-describedby');
-    });
-    if (statusEl) statusEl.textContent = 'Routed to ' + PROJECT[pick] + '. ' + reason;
-    printed = 0; routeDraw = 0; barFill = 0;
-    layoutReceipt();
+  var details = ROUTES.map(function (r) { return document.querySelector('[data-pj="' + r + '"]'); });
+  var marks = ROUTES.map(function (r) { return [].slice.call(routeSheet.querySelectorAll('[data-route="' + r + '"]')); });
+  function show(k) {
+    portLinks.forEach(function (a, j) { a.classList.toggle('is-shown', j === k); });
+    details.forEach(function (d, j) { d.classList.toggle('is-shown', j === k); });
+    marks.forEach(function (m, j) { m.forEach(function (e) { e.classList.toggle('is-on', j === k); }); });
   }
+  show(0);
+  portLinks.forEach(function (a, k) {
+    a.addEventListener('pointerenter', function () { show(k); });
+    a.addEventListener('focus', function () { show(k); });
+  });
 
   // ---- render ---------------------------------------------------------------
-  var lastVerify = '', lastCopyState = '', sheetOp = [0, 0, 0, 0, 0, 0], lastBo = 0, axisD = null, axisO = null, cleared = false;
+  var lastVerify = '', lastCopyState = '', sheetOp = [0, 0, 0, 0, 0, 0], lastBo = 0, axisD = null, axisO = null, done = false;
   // only write an SVG attribute when its value changes: every write, even of
   // the same value, makes the browser lay the drawing out and redraw it
   function setX2(b, v) { if (b._x2 !== v) { b.setAttribute('x2', v); b._x2 = v; } }
@@ -526,25 +445,6 @@
     var u = wps.map(function (w) { return (yv - w._c) / w._span; });
     var near = clamp(Math.round(s), 0, N - 1);
 
-    // ---- dwell: only time the reader could actually see a sheet's copy
-    if (near >= 1 && near <= 5 && document.visibilityState === 'visible') {
-      var cop = mainCopy[near].__op || 0;
-      if (cop > 0.6) { dwell[near] += dt / 1000; keepDwell(now); }
-    }
-
-    // ---- routing lifecycle
-    if (!decided && s > 5.55) { decide(); decided = true; }
-    if (decided && s < 5.25) { decided = false; }
-    var u6 = u[6];
-    if (decided) {
-      if (reduce) { barFill = u6 > 0.05 ? 1 : barFill; routeDraw = u6 > 0.1 ? 1 : routeDraw; printed = u6 > 0.2 ? 1 : printed; }
-      else {
-        barFill = Math.max(barFill, clamp01((u6 - 0.04) / 0.1));
-        routeDraw = Math.max(routeDraw, clamp01((u6 - 0.12) / 0.2));
-        printed = Math.max(printed, clamp01((u6 - 0.3) / 0.38));
-      }
-    }
-
     var moved = Math.abs(s - lastS) > 0.00005 || ptrMoving || s !== lastS;
     lastS = s;
 
@@ -557,7 +457,7 @@
     } else {
       pose = poseAt(s);
     }
-    if (poses[N - 1].hide) stageOp *= 1 - band(6.3, 6.8, s);
+    if (poses[N - 1].hide) stageOp *= 1 - band(N - 1.7, N - 1.2, s);
 
     if (fine) { pose.rx += -ptr.y * 2.6; pose.rz += ptr.x * 2.2; }
     var M = matrixFor(pose);
@@ -565,9 +465,6 @@
       scene.style.transform = M.toString();
       stage.style.opacity = stageOp.toFixed(3);
 
-      // the authored silence: the Decisions sheet empties to bare paper before the
-      // peak, and its one line then holds for about a quarter of a screen
-      var quiet = band(0.5, 0.58, u[5]) * (1 - band(5.7, 6.2, s));
       // sheets returning to the stack arrive as bare paper, then their drawings
       var blank = (!reduce && s > N - 2 && s < N - 1) ? 1 - band(0.75, 0.97, s - (N - 2)) : 0;
       for (var i = 0; i < NS; i++) {
@@ -581,7 +478,6 @@
         var under = dz < 0 ? (1 - band(-1, -0.62, dz)) * band(0.72, 0.96, pose.m) : 0;
         var op = 1 - Math.max(gone, under);
         var haze = (1 - pose.m) * i * 0.036;
-        if (i === 4) haze = Math.max(haze, quiet * 0.94);
         if (i < NS - 1) haze = Math.max(haze, blank);
         var el = sheets[i];
         el.style.transform = 'translate3d(0,0,' + z.toFixed(1) + 'px)';
@@ -609,14 +505,13 @@
       var dpr = devicePixelRatio || 1;
       paper.style.transform = 'translate3d(' + (Math.round(gx * dpr) / dpr).toFixed(2) + 'px,' +
         (Math.round(gy * dpr) / dpr).toFixed(2) + 'px,0)';
-      // the room behind the drawing: each scene belongs to one sheet, and the
-      // next one is already there as the camera leaves it
+      // The room behind the drawing. The scenes are stacked into one tall world
+      // and the camera travels down it, so the next scene rises into view
+      // through a long soft edge. Nothing is ever swapped for something else.
       views.forEach(function (v, k) {
-        var d = s - k, o = k === near ? 1 : band(0.62, 0.38, Math.abs(d));
-        if (k > near) o = d > -0.8 ? 1 - band(0.5, 0.8, -d) : 0;
-        var os = o.toFixed(3);
-        if (v._o !== os) { v.style.opacity = os; v.style.visibility = o > 0 ? 'visible' : 'hidden'; v._o = os; }
-        if (o > 0 && !reduce) v.firstElementChild.style.transform = 'translate3d(' + (fine ? -ptr.x * 10 : 0).toFixed(1) + 'px,' + ((fine ? -ptr.y * 7 : 0) - clamp(d, -1, 1) * 22).toFixed(1) + 'px,0) scale(' + (1.07 + clamp(d, -1, 1) * 0.05).toFixed(4) + ')';
+        var d = k - s, on = reduce ? k === near : Math.abs(d) < 1.17;
+        if (v._on !== on) { v.style.visibility = on ? 'visible' : 'hidden'; v._on = on; }
+        if (on) v.style.transform = reduce ? 'none' : 'translate3d(' + (fine ? -ptr.x * 8 : 0).toFixed(1) + 'px,' + (d * 1.2 * vh - (fine ? ptr.y * 6 : 0)).toFixed(1) + 'px,0)';
       });
       render._done = true;
     }
@@ -642,7 +537,7 @@
     if (bolds.length) {
       var bo = mobile ? 0 : 1 - pose.m;
       if (bo < 0.02) bo = 0;
-      var bos = bo.toFixed(3), ks = kStack[s < 3.5 ? 0 : 1], rising = bo > lastBo, caught = false;
+      var bos = bo.toFixed(3), ks = kStack[s < (N - 1) / 2 ? 0 : 1], rising = bo > lastBo, caught = false;
       lastBo = bo;
       for (i = 0; i < NS; i++) {
         var bd = bolds[i];
@@ -659,30 +554,6 @@
       }
     }
 
-    // ---- routes sheet: classifier bars, the chosen route, the receipt
-    if (decided) {
-      cleared = false;
-      bars.forEach(function (b, j) {
-        var x1 = b._x1 != null ? b._x1 : (b._x1 = parseFloat(b.getAttribute('x1')));
-        var len = Math.max(4, 120 * barNorm[j] * easeOut(barFill));
-        setX2(b, (x1 + len).toFixed(1));
-      });
-      routePaths[pick].style.setProperty('--draw', routeDraw.toFixed(3));
-      portRings[pick].classList.toggle('is-on', routeDraw > 0.98);
-      var vis = rows._vis || rows;
-      var nOn = Math.floor(printed * vis.length + 0.0001);
-      for (var r = 0; r < vis.length; r++) vis[r].classList.toggle('is-on', r < nOn);
-      var shown = nOn ? rowBottoms[nOn - 1] + (nOn === vis.length ? 16 : 6) : 0;
-      paperEl.style.setProperty('--feed', Math.max(0, paperH - shown).toFixed(0) + 'px');
-    } else if (paperEl && !cleared) {
-      cleared = true;
-      (rows._vis || rows).forEach(function (r) { r.classList.remove('is-on'); });
-      paperEl.style.setProperty('--feed', (paperH + 20) + 'px');
-      routePaths.forEach(function (p) { p.style.setProperty('--draw', 0); });
-      portRings.forEach(function (r) { r.classList.remove('is-on'); });
-      bars.forEach(function (b) { setX2(b, b.getAttribute('x1')); });
-    }
-
     // ---- copy
     var copyState = '';
     copies.forEach(function (c) {
@@ -691,10 +562,6 @@
       if (reduce) op = Math.round(op * 20) / 20;
       var rise = reduce || c.fixedPos ? 0 : (1 - op) * 16 * (uk < (a[1] + a[2]) / 2 ? 1 : -1);
       var px = (fine && c.k === 0) ? -ptr.x * 5 : 0, py = (fine && c.k === 0) ? -ptr.y * 4 : 0;
-      if (c.quiet && op > 0.001 && !mobile) {
-        var qc = project(M, 0, 0, -4 * G * pose.ex);
-        px += qc[0] - vw / 2; py += qc[1] - vh * 0.47;
-      }
       var tf = (rise || px || py) ? 'translate3d(' + px.toFixed(1) + 'px,' + (rise + py).toFixed(1) + 'px,0)' : '';
       if (Math.abs(op - c.op) > 0.001 || tf !== c.tf) {
         c.el.style.opacity = op.toFixed(3);
@@ -708,7 +575,7 @@
 
     // project links pinned to the drawing's ports (desktop)
     if (!mobile && portsList.classList.contains('ports--pinned')) {
-      var rop = mainCopy[6].__op || 0;
+      var rop = mainCopy[N - 2].__op || 0;
       if (rop > 0.001) {
         for (var j = 0; j < ROUTES.length; j++) {
           var q = project(M, PORT_X + 24, PORT_Y[j], -(NS - 1) * G * pose.ex);
@@ -742,7 +609,7 @@
 
     // ---- what the harness reads: the values that actually paint
     var verify = s.toFixed(3) + '|' + draws.map(function (d) { return d.toFixed(2); }).join(',') + '|' +
-      printed.toFixed(2) + '|' + routeDraw.toFixed(2) + '|' + stageOp.toFixed(2) + '|' + copyState;
+      stageOp.toFixed(2) + '|' + copyState;
     if (verify !== lastVerify) {
       stage.setAttribute('data-sc-verify-state', verify);
       lastVerify = verify;
@@ -771,7 +638,7 @@
   var stripLinks = [].slice.call(document.querySelectorAll('.strip__list a[data-goto]'));
   var menuBtn = document.querySelector('.strip__current');
   var menu = document.getElementById('sheet-list');
-  var GOTO_U = { routes: 0.8, decisions: 0.32, contact: 1 };
+  var GOTO_U = { contact: 1 };
 
   function holdY(id) {
     var k = wps.findIndex(function (w) { return w.id === id; });
