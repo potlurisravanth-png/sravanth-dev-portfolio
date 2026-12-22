@@ -359,7 +359,7 @@ def plate_architecture():
     g.append(path(f"M{rx} {ty - 9}V{ty - 44}H{rx + 18}V448H600", "r", o=0.72, dur=0.16))
     g.append(text(606, 452, "A READING KEEPS", "tr", o=0.84, dur=0.06))
     g.append(text(606, 470, "ITS LOCATION", "tr", o=0.88, dur=0.06))
-    return svg("architecture", "ARCHITECTURE", "ILLUSTRATIVE PATTERN", "".join(g))
+    return svg("architecture", "ARCHITECTURE", "LOCAL GROWN SALADS · SINCE 2026", "".join(g))
 
 
 # --------------------------------------------------------------- MODELS --
@@ -516,6 +516,42 @@ def plate_decisions():
     return svg("decisions", "AGENTIC ROUTER", "ONE REQUEST, START TO FINISH", "".join(g))
 
 
+# -------------------------------------------------------------- MASTERS --
+def plate_masters():
+    """What the degree covered, in order: a boundary, a network, a falling error."""
+    g = []
+    # machine learning: two groups and the line between them
+    g.append(line(100, 214, 100, 446, "k"))
+    g.append(line(100, 446, 330, 446, "k"))
+    for x, y in [(128, 262), (150, 300), (172, 246), (196, 282), (138, 338), (182, 322), (222, 252), (160, 372), (214, 318)]:
+        g.append(circle(x, y, 5, "k"))
+    for x, y in [(232, 400), (262, 372), (288, 408), (300, 344), (254, 424), (306, 384), (276, 330), (212, 424), (312, 300)]:
+        g.append(circle(x, y, 5, "k dot"))
+    g.append(text(100, 484, "MACHINE LEARNING", "ts"))
+    # neural networks: every node to every node
+    cols = [(404, 3), (482, 4), (560, 4), (632, 2)]
+    ys = [[330 + (i - (n - 1) / 2) * 58 for i in range(n)] for _, n in cols]
+    for c_ in range(3):
+        for a in ys[c_]:
+            for b in ys[c_ + 1]:
+                g.append(line(cols[c_][0] + 13, a, cols[c_ + 1][0] - 13, b, "k2"))
+    for c_ in range(4):
+        for y in ys[c_]:
+            g.append(circle(cols[c_][0], y, 13, "k"))
+    g.append(text(404 - 13, 484, "NEURAL NETWORKS", "ts"))
+    # training: the error comes down
+    g.append(line(706, 214, 706, 446, "k"))
+    g.append(line(706, 446, 894, 446, "k"))
+    for i in range(1, 4):
+        g.append(line(706, 446 - i * 58, 894, 446 - i * 58, "k2"))
+    g.append(text(706, 484, "TRAINING", "ts"))
+    g.append(path("M112 424C176 400 196 372 226 344S282 276 322 232", "r", o=0.06, dur=0.16))
+    g.append(path(f"M417 {f(ys[0][1])}L469 {f(ys[1][1])}M495 {f(ys[1][1])}L547 {f(ys[2][2])}M573 {f(ys[2][2])}L619 {f(ys[3][0])}", "r", o=0.26, dur=0.18))
+    g.append(path("M712 232C730 352 760 398 800 416S860 430 890 432", "r", o=0.48, dur=0.18))
+    g.append(text(800, 398, "ERROR", "tr", o=0.66, dur=0.06))
+    return svg("masters", "DATA SCIENCE", "M.S. · UAB · 2024–2026", "".join(g))
+
+
 # ------------------------------------------------------------- MEDICARE --
 def plate_medicare():
     g = []
@@ -655,6 +691,7 @@ PLATES = {
     "enterprise": plate_enterprise,
     "architecture": plate_architecture,
     "models": plate_models,
+    "masters": plate_masters,
     "medicare": plate_medicare,
     "finder": plate_finder,
     "decisions": plate_decisions,

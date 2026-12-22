@@ -1,10 +1,10 @@
 /* ============================================================================
    home.js: the exploded stack, and the camera that descends through it.
 
-   One fixed 3D stage holds seven drawing sheets. The only things in document
-   flow are the nine waypoint sections, which are invisible scroll markers
+   One fixed 3D stage holds eight drawing sheets. The only things in document
+   flow are the ten waypoint sections, which are invisible scroll markers
    (data-sc-act="flow") carrying the real, semantic copy. Scroll position maps
-   to a camera parameter s (0 = overview, 1..7 = landed on a sheet, 8 =
+   to a camera parameter s (0 = overview, 1..8 = landed on a sheet, 9 =
    contact) through a monotone curve that arrives quickly, settles while the
    copy is read, and leaves.
 
@@ -39,8 +39,8 @@
   var paper = document.querySelector('.paper');
   var views = [].slice.call(document.querySelectorAll('.view'));
   var wps = [].slice.call(document.querySelectorAll('.waypoint'));
-  var N = wps.length;          // 9 waypoints
-  var NS = sheets.length;      // 7 sheets
+  var N = wps.length;          // 10 waypoints
+  var NS = sheets.length;      // 8 sheets
   var NAMES = wps.map(function (w) {
     var a = document.querySelector('.strip__list a[data-goto="' + w.id + '"]');
     return a ? a.textContent.trim() : w.id;

@@ -56,6 +56,10 @@
       var lane = i % 12, u = frac(p.a + t * 0.007 * (0.8 + (lane % 3) * 0.2));
       return [u * 1.1 - 0.05, (lane + 0.5) / 12, (lane % 5 === 2 ? 0.8 : 0.3) * ends(u)];
     },
+    function (p, i, t) {                                        // layers, listening to each other
+      var c = i % 6, n = 7 + (c % 2) * 2, row = Math.floor(i / 6) % n, q = p.a * TAU + t * 0.12 * p.v, d = 0.012 + p.b * 0.03;
+      return [0.08 + c * 0.168 + Math.cos(q) * d * H / W, (row + 0.5) / n + Math.sin(q) * d, 0.28 + 0.5 * Math.max(0, Math.sin(t * 0.5 - c * 0.9 + row * 0.4))];
+    },
     function (p, i, t) {                                        // rows and columns, all accounted for
       var c = W < 861 ? 14 : 36, n = Math.ceil(N / c), x = i % c, y = Math.floor(i / c), z = Math.sin(t * 0.45 + x * 0.3 + y * 0.5);
       return [(x + 0.5) / c, (y + 0.5) / n, 0.26 + 0.45 * Math.max(0, z)];
