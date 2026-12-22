@@ -515,8 +515,6 @@
       });
       render._done = true;
     }
-    // the animated background keeps moving even when the camera rests
-    if (window.homeFlow && doc.getAttribute('data-look') === 'flow') window.homeFlow(s, dt);
 
     // ---- red layers draw once per visit and stay drawn
     for (i = 0; i < NS; i++) {

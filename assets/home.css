@@ -41,10 +41,6 @@ body.home { min-height: 100%; }
 .view { position: absolute; left: -12px; right: -12px; top: -20vh; bottom: -20vh; visibility: hidden; will-change: transform; }
 .view { -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.06) 4vh, rgb(0 0 0 / 0.26) 10vh, rgb(0 0 0 / 0.74) 21vh, rgb(0 0 0 / 0.94) 28vh, #000 33vh, #000 calc(100% - 33vh), rgb(0 0 0 / 0.94) calc(100% - 28vh), rgb(0 0 0 / 0.74) calc(100% - 21vh), rgb(0 0 0 / 0.26) calc(100% - 10vh), rgb(0 0 0 / 0.06) calc(100% - 4vh), transparent); mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.06) 4vh, rgb(0 0 0 / 0.26) 10vh, rgb(0 0 0 / 0.74) 21vh, rgb(0 0 0 / 0.94) 28vh, #000 33vh, #000 calc(100% - 33vh), rgb(0 0 0 / 0.94) calc(100% - 28vh), rgb(0 0 0 / 0.74) calc(100% - 21vh), rgb(0 0 0 / 0.26) calc(100% - 10vh), rgb(0 0 0 / 0.06) calc(100% - 4vh), transparent); }
 .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.flow { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
-[data-look="flow"] .flow { display: block; } [data-look="flow"] .view { display: none; }
-[data-look="flow"] .ai-note { display: none; }
-[data-look="real"] .view img { filter: brightness(0.62) saturate(0.85); }
 /* the dark side of each room is where its words go */
 .view::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 14 26 / 0.86), rgb(8 14 26 / 0.56) 34%, rgb(8 14 26 / 0) 62%); }
 .view--r::after { background: linear-gradient(270deg, rgb(8 14 26 / 0.9), rgb(8 14 26 / 0.74) 30%, rgb(8 14 26 / 0) 64%); }
@@ -665,3 +661,24 @@ body.home { min-height: 100%; }
   .view--first::after, .view:last-child::after { background: linear-gradient(180deg, rgb(8 14 26 / 0.88), rgb(8 14 26 / 0.72) 55%, rgb(8 14 26 / 0.3)); }
 }
 .no-js .scenes { display: none; }
+
+/* short screens: small phones, and laptops with a lot of browser around the page */
+@media (max-width: 860px) and (max-height: 700px) {
+  .js .copy--contact { top: 12px; }
+  .h { font-size: 1.45rem; margin-bottom: 8px; }
+  .copy p { font-size: 0.875rem; line-height: 1.42; }
+  .figures { gap: 8px 16px; margin: 8px 0 6px; padding-top: 8px; }
+  .figures dd { font-size: 1.4rem; } .figures dt { font-size: 0.8125rem; }
+  .copy .stat { margin-top: 8px; padding-top: 8px; } .copy .stat strong { font-size: 1.5rem; }
+  .more { margin-top: 8px; min-height: 44px; }
+  .copy .small { font-size: 0.8125rem; margin-top: 6px; }
+  .ports { gap: 6px; } .ports a { padding: 6px 30px 6px 10px; gap: 2px; } .ports__name { font-size: 15px; } .ports__say { font-size: 12.5px; line-height: 1.32; }
+  .form { grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; } .field textarea { min-height: 52px; height: 52px; }
+  .reach { margin-top: 10px; gap: 6px; } .reach .btn { padding: 0 11px; font-size: 0.875rem; }
+  .copy .colophon { margin-top: 8px; font-size: 0.75rem; }
+}
+@media (min-width: 861px) and (max-height: 700px) {
+  .copy--contact .h { margin-bottom: 8px; } .copy--contact p { line-height: 1.4; }
+  .form { gap: 8px 12px; margin-top: 10px; } .field textarea { min-height: 56px; height: 56px; }
+  .reach { margin-top: 12px; } .copy .colophon { margin-top: 10px; }
+}

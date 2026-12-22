@@ -121,7 +121,8 @@ body.home { background: var(--sc-canvas); color: var(--sc-ink); overflow-x: clip
 .leg--night { padding-bottom: 0; }
 
 /* ---- record and contact ---- */
-.record { background: var(--sc-surface); }
+.record { background: var(--sc-surface); padding: calc(64px + clamp(2.5rem, 7vh, 5rem)) var(--gut) clamp(3.5rem, 10vh, 6rem); }
+.record > * { max-width: 1120px; margin-inline: auto; }
 .bom { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.5; }
 .bom thead { position: absolute; }
 .bom th, .bom td { padding: 13px 20px 13px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -179,7 +180,7 @@ body.home { background: var(--sc-canvas); color: var(--sc-ink); overflow-x: clip
 .bar__back svg { width: 16px; height: 16px; margin-right: 8px; }
 .hero h1 { font-size: clamp(3rem, 1rem + 5.2vw, 6.2rem); max-width: 9ch; }
 .hero__key { display: inline-block; width: 11px; height: 11px; margin: 0 2px 0 3px; }
-.record .record__lede { margin-bottom: var(--sc-7); max-width: 48ch; font-size: 1.2rem; line-height: 1.5; color: var(--sc-ink-soft); }
+.record .record__lede { margin: 0 auto var(--sc-7); max-width: 1120px; text-wrap: balance; font-size: 1.2rem; line-height: 1.5; color: var(--sc-ink-soft); }
 .home [hidden] { display: none; }
 .duties { list-style: none; margin: 16px 0 0; padding: 0; }
 .duties li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.45; color: var(--sc-ink-soft); }
@@ -240,3 +241,13 @@ body.home { background: var(--sc-canvas); color: var(--sc-ink); overflow-x: clip
 .machine .said { margin-top: 16px; } .machine .m-title + .seg { margin-top: 14px; }
 .next .btn { margin: 0 6px 6px 0; }
 @media (max-width: 480px) { .resume .bar nav { display: none; } }
+
+/* the resume, printed or saved as a PDF */
+@page { margin: 16mm 15mm; }
+@media print {
+  .resume .bar, .resume .skip, .resume .foot { display: none; }
+  .resume .record { padding: 0; } .resume .record .record__lede { margin-bottom: 18px; }
+  .resume { background: #FFFFFF; } .record .bom { font-size: 11.5px; line-height: 1.4; } .record .h2 { font-size: 26px; } .record .record__lede { font-size: 14px; }
+  .record .bom, .record .bom tbody, .record .bom tr, .record .bom th, .record .bom td { width: auto; } .record .bom tr { padding: 5px 0; } .record .bom .bom__group { padding: 14px 0 4px; } .record .bom .bom__group th { font-size: 15px; } .bom__list li + li { margin-top: 2px; }
+  .bom__group th { break-after: avoid; } .bom__role { break-after: avoid; } .bom__list li { break-inside: avoid; }
+}
