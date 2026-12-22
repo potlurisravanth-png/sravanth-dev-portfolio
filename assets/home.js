@@ -559,7 +559,7 @@
     copies.forEach(function (c) {
       var uk = u[c.k], a = c.win;
       var op = a[0] < 0 ? 1 - band(a[2], a[3], uk) : band(a[0], a[1], uk) * (1 - band(a[2], a[3], uk));
-      if (reduce) op = Math.round(op * 20) / 20;
+      if (reduce) op = op > 0.5 ? 1 : 0;   // no fading: a sheet's words are there or they are not
       var rise = reduce || c.fixedPos ? 0 : (1 - op) * 16 * (uk < (a[1] + a[2]) / 2 ? 1 : -1);
       var px = (fine && c.k === 0) ? -ptr.x * 5 : 0, py = (fine && c.k === 0) ? -ptr.y * 4 : 0;
       var tf = (rise || px || py) ? 'translate3d(' + px.toFixed(1) + 'px,' + (rise + py).toFixed(1) + 'px,0)' : '';

@@ -4,135 +4,274 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Medicare Part D, Alabama · Sravanth Potluri</title>
-<meta name="description" content="Every Medicare Part D prescriber in Alabama, followed from public data to figures you can defend: 18,322 prescribers, $5.35B, 32.5M claims.">
-<meta name="theme-color" content="#F2F5F8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230F1D30'/%3E%3Cpath d='M9 0v11a5 5 0 0 0 5 5h4a5 5 0 0 1 5 5v11' fill='none' stroke='%237FA8FF' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="description" content="Every Medicare Part D prescriber in Alabama, from 58 pages of public data to a few figures you can defend: 18,322 prescribers, $5.35B, 32.5M claims.">
+<meta name="theme-color" content="#F4F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23F4F7F9'/%3E%3Cg fill='%2310233A'%3E%3Cpath d='M6 6h5v5H6zM14 6h5v5h-5zM6 14h5v5H6zM22 14h5v5h-5zM14 22h5v5h-5zM22 22h5v5h-5z'/%3E%3C/g%3E%3Cg fill='%23C46400'%3E%3Cpath d='M22 6h5v5h-5zM14 14h5v5h-5zM6 22h5v5H6z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/scrollcraft.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/pipe.css">
+<link rel="stylesheet" href="../../assets/project.css">
 <script>document.documentElement.classList.replace('no-js', 'js');</script>
+<style>
+  /* One field of dots, on screen from start to finish. Nothing is added to it
+     and nothing is taken away: each step of the work only rearranges it.
+     Amber is for hidden counts and for nothing else. */
+  :root {
+    --sc-canvas: #F4F7F9; --sc-surface: #FFFFFF; --sc-ink: #10233A; --sc-ink-soft: #4B5B6E;
+    --sc-accent: #10233A; --sc-accent-ink: #FFFFFF; --hid: #C46400; --hid-text: #9A4C00; --line: #D2DBE4;
+    --sc-shadow-color: 212 45% 25%; --sc-gutter: clamp(1.25rem, 5vw, 5rem);
+  }
+  body.medicare { background: var(--sc-canvas); color: var(--sc-ink); }
+  .medicare p { margin: 0; text-wrap: pretty; }
+  .work { position: relative; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 0 clamp(2rem, 5vw, 5rem); padding: 0 var(--sc-gutter); }
+  .steps { grid-area: 1 / 1; }
+  .step { min-height: 165svh; }
+  .step__in { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 90px 0 60px; box-sizing: border-box; }
+  .js .step__in { opacity: var(--o, 1); translate: 0 var(--y, 0); }
+  .step:last-child { min-height: 125svh; }
+  .step p + p { margin-top: var(--sc-4); }
+  .step p { max-width: 46ch; color: var(--sc-ink-soft); }
+  .step .p-lede { color: var(--sc-ink); }
+  .step .key { color: var(--hid-text); font-weight: 600; }
+  .tab--back { background: var(--sc-surface); } .tab--cta { border-color: rgb(255 255 255 / 0.35); }
+  .stage { grid-area: 1 / 2; position: sticky; top: 0; height: 100svh; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cap { position: absolute; margin: 0; font-size: 15px; line-height: 1.35; color: var(--sc-ink-soft); opacity: 0; transition: opacity 500ms var(--sc-ease-out); white-space: nowrap; }
+  .cap b { display: block; color: var(--sc-ink); font-family: var(--sc-font-display); font-stretch: 84%; font-weight: 660; font-size: clamp(1.4rem, 1rem + 1.2vw, 2.1rem); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .cap.is-on { opacity: 1; transition-delay: 250ms; }
+  .cap--c { translate: -50% 0; text-align: center; } .cap--e { translate: -100% 0; text-align: right; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sc-5); }
+  .seg button { min-height: 44px; padding: 0 16px; border: 1px solid #8FA0B2; border-radius: var(--r-2); background: var(--sc-surface); color: var(--sc-ink); font: inherit; font-size: 15.5px; cursor: pointer; transition: background-color 200ms, color 200ms; }
+  .seg [aria-pressed="true"] { background: var(--sc-ink); border-color: var(--sc-ink); color: #FFFFFF; }
+  .step .said { min-height: 3.2em; margin-top: var(--sc-3); color: var(--sc-ink); font-weight: 540; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sc-5) var(--sc-5); margin: var(--sc-5) 0 0; }
+  .facts dt { font-size: 15px; color: var(--sc-ink-soft); } .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-top: var(--sc-3); border-top: 1px solid var(--line); }
+  .facts dd { margin: 0 0 4px; font-family: var(--sc-font-display); font-stretch: 82%; font-weight: 670; font-size: clamp(1.9rem, 1.3rem + 1.5vw, 2.9rem); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .after { padding: clamp(5rem, 14vh, 9rem) var(--sc-gutter); background: #10233A; --sc-ink: #EEF3F8; --sc-ink-soft: #B4C2D1; --sc-canvas: #10233A; color: var(--sc-ink); }
+  .after > * { max-width: 1240px; margin-inline: auto; }
+  .after .p-h2 { margin-inline: auto; }
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sc-6); margin-block: var(--sc-7, 3rem) 0; }
+  .notes dt { font-weight: 620; } .notes dd { margin: 6px 0 0; color: var(--sc-ink-soft); font-size: 16px; line-height: 1.55; }
+  .after .btn { color: var(--sc-ink); --btn-line: rgb(255 255 255 / 0.5); }
+  .after .close__foot { margin-top: clamp(3rem, 9vh, 6rem); border-top-color: rgb(255 255 255 / 0.2); text-transform: none; letter-spacing: 0; font-size: 14px; }
+  @media (max-width: 860px) {
+    .work { display: block; }
+    .stage { height: 46svh; z-index: 2; margin: 0 calc(-1 * var(--sc-gutter)); background: var(--sc-canvas); border-bottom: 1px solid var(--line); }
+    .step { min-height: 165svh; } .step:last-child { min-height: 118svh; }
+    .step__in { top: 46svh; min-height: 54svh; justify-content: flex-start; padding: 22px 0 24px; }
+    .step .p-h1 { font-size: clamp(2.5rem, 10.5vw, 3.6rem); margin-bottom: var(--sc-4); }
+    .step .p-lede { font-size: 1.15rem; margin-bottom: var(--sc-3); }
+    .step .p-h2 { font-size: 1.75rem; margin-bottom: var(--sc-3); }
+    .step p { font-size: 15.5px; line-height: 1.5; } .step p + p { margin-top: var(--sc-3); } .seg { margin-top: var(--sc-3); } .step .said { margin-top: var(--sc-2); }
+    .cap { font-size: 13px; } .cap b { font-size: 1.2rem; }
+    .facts { gap: var(--sc-3) var(--sc-4); margin-top: var(--sc-3); } .facts dd { font-size: 1.6rem; } .facts dt { font-size: 13.5px; line-height: 1.3; }
+    .notes { grid-template-columns: 1fr; gap: var(--sc-5); }
+  }
+  @media (max-width: 860px) and (max-height: 720px) { .stage { height: 38svh; } .step__in { top: 38svh; min-height: 62svh; } }
+  @media (prefers-reduced-motion: reduce) { .cap { transition: none; } }
+  .no-js .stage { display: none; } .no-js .work { display: block; } .no-js .step { min-height: 0; } .no-js .step__in { position: static; min-height: 0; } .no-js .seg { display: none; }
+</style>
 </head>
-<body class="home">
+<body class="project medicare">
 <a class="skip" href="#out">Skip to what came out</a>
-<header class="bar">
-  <a class="bar__back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Sravanth Potluri</a>
-  <nav class="bar__nav" aria-label="Pipeline"><ol><li><a href="#extract">Extract</a></li><li><a href="#flag">Flag</a></li><li><a href="#compare">Compare</a></li><li><a href="#show">Show</a></li><li><a href="#answer">Answer</a></li><li><a href="#out">Result</a></li></ol></nav>
-  <a class="btn btn--solid" href="../../index.html#contact">Get in touch</a>
+<header>
+<a class="tab tab--back" href="../../index.html#routes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Sravanth Potluri</a>
+<a class="tab tab--cta" href="../../index.html#contact">Get in touch</a>
 </header>
+
 <main>
-  <section class="hero" id="overview" aria-labelledby="overview-h">
-    <div class="hero__stage">
-      <canvas class="hero__dots" aria-hidden="true"></canvas>
-      <div class="hero__copy">
-        <h1 id="overview-h">Medicare Part D, Alabama</h1>
-        <p class="hero__lede">I built the pipeline myself, to turn 32.5 million claims into a few numbers worth trusting.</p>
-        <p class="hero__sub">Each dot stands for three of the 18,322 prescribers in the state. The <i class="hero__key" style="background:#1F4FD8"></i> blue ones had a count hidden for privacy.</p>
-
-      </div>
-      <svg class="hero__mouth" aria-hidden="true" viewBox="0 0 120 70"><path d="M0 0L46 52V70H74V52L120 0"/></svg>
-    </div>
-  </section>
-  <div class="leg leg--first" data-leg aria-hidden="true"><svg></svg><span class="packet">18,322 prescribers</span></div>
-  <section class="station station--right " id="extract" aria-labelledby="extract-h">
-    <div class="story">
-      <h2 class="h2" id="extract-h">First, get all of it.</h2>
-      <p>I wanted to know what prescribing really costs in my state. The public data from CMS, the agency that runs Medicare, comes in pages, and a page is easy to miss.</p><p>So the first job was dull and important: pull every page, and prove nothing was left behind.</p>
-    </div>
-    <div class="machine" data-machine>
-      <p class="m-title">58 pages pulled</p>
-      <div class="cells" style="grid-template-columns:repeat(15,1fr)" role="img" aria-label="58 squares, one for each page of data"><i class="on" style="--n:0"></i><i class="on" style="--n:1"></i><i class="on" style="--n:2"></i><i class="on" style="--n:3"></i><i class="on" style="--n:4"></i><i class="on" style="--n:5"></i><i class="on" style="--n:6"></i><i class="on" style="--n:7"></i><i class="on" style="--n:8"></i><i class="on" style="--n:9"></i><i class="on" style="--n:10"></i><i class="on" style="--n:11"></i><i class="on" style="--n:12"></i><i class="on" style="--n:13"></i><i class="on" style="--n:14"></i><i class="on" style="--n:15"></i><i class="on" style="--n:16"></i><i class="on" style="--n:17"></i><i class="on" style="--n:18"></i><i class="on" style="--n:19"></i><i class="on" style="--n:20"></i><i class="on" style="--n:21"></i><i class="on" style="--n:22"></i><i class="on" style="--n:23"></i><i class="on" style="--n:24"></i><i class="on" style="--n:25"></i><i class="on" style="--n:26"></i><i class="on" style="--n:27"></i><i class="on" style="--n:28"></i><i class="on" style="--n:29"></i><i class="on" style="--n:30"></i><i class="on" style="--n:31"></i><i class="on" style="--n:32"></i><i class="on" style="--n:33"></i><i class="on" style="--n:34"></i><i class="on" style="--n:35"></i><i class="on" style="--n:36"></i><i class="on" style="--n:37"></i><i class="on" style="--n:38"></i><i class="on" style="--n:39"></i><i class="on" style="--n:40"></i><i class="on" style="--n:41"></i><i class="on" style="--n:42"></i><i class="on" style="--n:43"></i><i class="on" style="--n:44"></i><i class="on" style="--n:45"></i><i class="on" style="--n:46"></i><i class="on" style="--n:47"></i><i class="on" style="--n:48"></i><i class="on" style="--n:49"></i><i class="on" style="--n:50"></i><i class="on" style="--n:51"></i><i class="on" style="--n:52"></i><i class="on" style="--n:53"></i><i class="on" style="--n:54"></i><i class="on" style="--n:55"></i><i class="on" style="--n:56"></i><i class="on" style="--n:57"></i></div>
-      <dl class="facts"><div><dt>prescribers in Alabama</dt><dd>18,322</dd></div><div><dt>rows on a full page</dt><dd>320</dd></div></dl>
-    </div>
-  </section>
-  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">every row</span></div>
-  <section class="station station--left " id="flag" aria-labelledby="flag-h">
-    <div class="story">
-      <h2 class="h2" id="flag-h">Then, respect the blanks.</h2>
-      <p>CMS hides small counts to protect patients. 7,635 prescribers had at least one claim count withheld. That is 41.7% of the state.</p><p>It would be easy to read a blank as zero. It would also be wrong, and nobody would notice. So I counted and flagged every one, and checked the tally two independent ways.</p>
-    </div>
-    <div class="machine" data-machine>
-      <p class="m-title">One square is 1% of prescribers</p>
-      <div class="cells" data-blank style="grid-template-columns:repeat(20,1fr)" role="img" aria-label="100 squares; about 42 of them stand for prescribers with a hidden count"><i class="on" style="--n:0"></i><i class="hid" style="--n:0"></i><i class="on" style="--n:1"></i><i class="hid" style="--n:1"></i><i class="on" style="--n:2"></i><i class="hid" style="--n:2"></i><i class="on" style="--n:3"></i><i class="on" style="--n:3"></i><i class="hid" style="--n:4"></i><i class="on" style="--n:4"></i><i class="on" style="--n:5"></i><i class="on" style="--n:5"></i><i class="on" style="--n:6"></i><i class="on" style="--n:6"></i><i class="on" style="--n:7"></i><i class="on" style="--n:7"></i><i class="hid" style="--n:8"></i><i class="on" style="--n:8"></i><i class="on" style="--n:9"></i><i class="hid" style="--n:9"></i><i class="hid" style="--n:10"></i><i class="on" style="--n:10"></i><i class="on" style="--n:11"></i><i class="on" style="--n:11"></i><i class="hid" style="--n:12"></i><i class="hid" style="--n:12"></i><i class="on" style="--n:13"></i><i class="on" style="--n:13"></i><i class="hid" style="--n:14"></i><i class="hid" style="--n:14"></i><i class="hid" style="--n:15"></i><i class="on" style="--n:15"></i><i class="on" style="--n:16"></i><i class="hid" style="--n:16"></i><i class="hid" style="--n:17"></i><i class="on" style="--n:17"></i><i class="hid" style="--n:18"></i><i class="on" style="--n:18"></i><i class="hid" style="--n:19"></i><i class="on" style="--n:19"></i><i class="on" style="--n:20"></i><i class="on" style="--n:20"></i><i class="on" style="--n:21"></i><i class="on" style="--n:21"></i><i class="on" style="--n:22"></i><i class="on" style="--n:22"></i><i class="hid" style="--n:23"></i><i class="hid" style="--n:23"></i><i class="on" style="--n:24"></i><i class="hid" style="--n:24"></i><i class="hid" style="--n:25"></i><i class="hid" style="--n:25"></i><i class="on" style="--n:26"></i><i class="on" style="--n:26"></i><i class="hid" style="--n:27"></i><i class="on" style="--n:27"></i><i class="on" style="--n:28"></i><i class="on" style="--n:28"></i><i class="on" style="--n:29"></i><i class="on" style="--n:29"></i><i class="hid" style="--n:30"></i><i class="on" style="--n:30"></i><i class="on" style="--n:31"></i><i class="on" style="--n:31"></i><i class="on" style="--n:32"></i><i class="on" style="--n:32"></i><i class="hid" style="--n:33"></i><i class="on" style="--n:33"></i><i class="on" style="--n:34"></i><i class="hid" style="--n:34"></i><i class="hid" style="--n:35"></i><i class="on" style="--n:35"></i><i class="on" style="--n:36"></i><i class="hid" style="--n:36"></i><i class="hid" style="--n:37"></i><i class="hid" style="--n:37"></i><i class="on" style="--n:38"></i><i class="hid" style="--n:38"></i><i class="on" style="--n:39"></i><i class="hid" style="--n:39"></i><i class="hid" style="--n:40"></i><i class="on" style="--n:40"></i><i class="hid" style="--n:41"></i><i class="on" style="--n:41"></i><i class="hid" style="--n:42"></i><i class="hid" style="--n:42"></i><i class="on" style="--n:43"></i><i class="hid" style="--n:43"></i><i class="hid" style="--n:44"></i><i class="hid" style="--n:44"></i><i class="hid" style="--n:45"></i><i class="on" style="--n:45"></i><i class="on" style="--n:46"></i><i class="hid" style="--n:46"></i><i class="hid" style="--n:47"></i><i class="on" style="--n:47"></i><i class="on" style="--n:48"></i><i class="hid" style="--n:48"></i><i class="on" style="--n:49"></i><i class="on" style="--n:49"></i></div>
+<div class="work">
+  <div class="stage" aria-hidden="true">
+    <canvas></canvas>
+    <p class="cap cap--c" data-cap="1"><b>58 pages</b> a full page holds 320 prescribers</p>
+    <p class="cap cap--c" data-cap="2"><b>41.7% amber</b> at least one count hidden</p>
+    <p class="cap cap--c" data-cap="3a"><b>Half</b> spend less</p>
+    <p class="cap cap--c" data-cap="3b"><b>Half</b> spend more</p>
+    <p class="cap cap--c" data-cap="3m"><b>$19,141</b> the middle</p>
+    <p class="cap cap--e" data-cap="3x"><b>$291,946</b> the average</p>
+    <p class="cap" data-cap="4a"><b>85.3%</b> brand-name drugs</p>
+    <p class="cap cap--e" data-cap="4b"><b>14.7%</b> generic</p>
+    <p class="cap cap--c" data-cap="5"><b>One page</b> from 32.5 million claims</p>
+  </div>
+  <div class="steps">
+    <section class="step" aria-labelledby="s0"><div class="step__in">
+      <h1 class="p-h1" id="s0">Medicare Part&nbsp;D, Alabama</h1>
+      <p class="p-lede">32.5 million claims, distilled by hand into a few numbers worth trusting.</p>
+      <p>Each dot stands for three of the state’s 18,322 prescribers. They stay on screen the whole way down. Only the work done to them changes.</p>
+    </div></section>
+    <section class="step" id="extract" aria-labelledby="s1"><div class="step__in">
+      <h2 class="p-h2" id="s1">First, get all of it.</h2>
+      <p>I wanted to know what prescribing really costs in my state. The public data from CMS, the agency that runs Medicare, comes in pages, and a page is easy to miss.</p>
+      <p>So the first job was dull and important: pull every page, and prove nothing was left behind.</p>
+    </div></section>
+    <section class="step" id="flag" aria-labelledby="s2"><div class="step__in">
+      <h2 class="p-h2" id="s2">Then, respect the blanks.</h2>
+      <p>CMS hides small counts to protect patients. <span class="key">7,635 prescribers</span> had at least one claim count withheld. I flagged every one, and checked the tally two independent ways.</p>
       <div class="seg" role="group" aria-label="How to read a blank"><button type="button" data-zero="0" aria-pressed="true">Flag the blanks</button><button type="button" data-zero="1" aria-pressed="false">Read them as zero</button></div>
-      <p class="said" data-zerosay aria-live="polite"></p>
-    </div>
-  </section>
-  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">blanks flagged</span></div>
-  <section class="station station--right " id="compare" aria-labelledby="compare-h">
-    <div class="story">
-      <h2 class="h2" id="compare-h">Next, distrust the average.</h2>
-      <p>The average prescriber spent $291,946. Almost nobody looks like that. A few very large prescribers pull the number up to 15 times the one in the middle.</p><p>Move the benchmark, and watch what a fair comparison would say about an ordinary prescriber.</p>
-    </div>
-    <div class="machine" data-machine>
-      <p class="m-title">Spend per prescriber</p>
-      <div class="cmp"><div data-bar="mean"><p><span>Average</span><b>$291,946</b></p><i style="--v:1"></i></div><div data-bar="median"><p><span>Middle prescriber (median)</span><b>$19,141</b></p><i style="--v:0.0656"></i></div></div>
-      <div class="seg" role="group" aria-label="Benchmark against"><button type="button" data-mode="mean" aria-pressed="true">Use the average</button><button type="button" data-mode="median" aria-pressed="false">Use the median</button></div>
-      <p class="said" data-modesay aria-live="polite"></p>
-    </div>
-  </section>
-  <div class="leg " data-leg aria-hidden="true"><svg></svg><span class="packet">fairly measured</span></div>
-  <section class="station station--left " id="show" aria-labelledby="show-h">
-    <div class="story">
-      <h2 class="h2" id="show-h">Now it can be shown.</h2>
-      <p>Only after that does a chart deserve to be drawn. These are the figures the dashboard is built around.</p><p>The Power BI model that puts them on one screen is in progress.</p>
-    </div>
-    <div class="machine" data-machine>
-      <p class="m-title">Alabama, Medicare Part D</p>
-      <dl class="facts"><div><dt>total drug spend</dt><dd>$5.35B</dd></div><div><dt>claims</dt><dd>32.5M</dd></div><div><dt>from nurse practitioners, the largest group</dt><dd>$1.03B</dd></div><div><dt>their share of all spend</dt><dd>19.3%</dd></div></dl>
-      <div class="split" role="img" aria-label="Brand-name drugs took 85.3 percent of brand and generic spend, generics 14.7 percent"><span style="width:85.3%">Brand 85.3%</span><span style="width:14.7%">14.7%</span></div>
-      <p class="m-note">Brand-name against generic spend.</p>
-    </div>
-  </section>
-  <div class="leg leg--dusk" data-leg aria-hidden="true"><svg></svg><span class="packet">ready to read</span></div>
-  <section class="station station--right station--night" id="answer" aria-labelledby="answer-h">
-    <div class="story">
-      <h2 class="h2" id="answer-h">So the answers hold up.</h2>
-      <p>This is the project where I built the pipeline myself, end to end, and learned what I now check first in every other one.</p><p>Profiling comes first because it decides whether every chart after it can be trusted.</p>
-    </div>
-    <div class="machine" data-machine>
-      <p class="m-title">Ask the data</p>
-      <div class="asks" role="group" aria-label="Questions"><button type="button" data-ask="0" aria-pressed="true">What does a typical prescriber spend?</button><button type="button" data-ask="1" aria-pressed="false">Why not use the average?</button><button type="button" data-ask="2" aria-pressed="false">What about the blanks?</button></div>
-      <div aria-live="polite"><p class="answer" data-answer>$19,141 a year in drug costs. That is the median: half spend more, half spend less.</p><p class="answer" data-answer hidden>It is $291,946, about 15 times the median. Against it, an ordinary prescriber looks 93% below normal, which tells you nothing.</p><p class="answer" data-answer hidden>7,635 prescribers have a hidden count. They are marked as hidden, never counted as zero.</p></div>
-      <p class="m-note">Scripted answers, from the profiled figures.</p>
-    </div>
-  </section>
-  <div class="leg leg--night" data-leg aria-hidden="true"><svg></svg><span class="packet">distilled</span></div>
-  <section class="after" id="out" aria-labelledby="out-h">
-    <h2 class="h2" id="out-h">Medians, not means.</h2>
-    <p>32.5 million claims came down to a few figures you can defend, and one habit: look at the shape of the data before you trust its average.</p>
-    <dl class="notes"><div><dt>Source</dt><dd>CMS public data, Medicare Part D prescriber data. Alabama, every prescriber.</dd></div><div><dt>Checks</dt><dd>Hidden counts tallied two independent ways. A blank is hidden, never zero.</dd></div><div><dt>Status</dt><dd>Profiling is done. The repository and the Power BI model are in progress.</dd></div></dl>
-  </section>
+      <p class="said" data-zerosay aria-live="polite">Amber is known to be hidden, so nobody mistakes it for nothing.</p>
+    </div></section>
+    <section class="step" id="compare" aria-labelledby="s3"><div class="step__in">
+      <h2 class="p-h2" id="s3">Next, distrust the average.</h2>
+      <p>The average prescriber spent $291,946. Almost nobody looks like that. A few very large prescribers pull it up to 15 times the one in the middle.</p>
+      <div class="seg" role="group" aria-label="Benchmark against"><button type="button" data-mode="mean" aria-pressed="false">Use the average</button><button type="button" data-mode="median" aria-pressed="true">Use the middle</button></div>
+      <p class="said" data-modesay aria-live="polite">Against the median, half sit on each side of the line, so a comparison means something.</p>
+    </div></section>
+    <section class="step" id="money" aria-labelledby="s4"><div class="step__in">
+      <h2 class="p-h2" id="s4">Now ask where the money went.</h2>
+      <p>Only after that does a chart deserve to be drawn. The same dots now stand for brand and generic spend, and brand-name drugs took most of it.</p>
+      <p>Nurse practitioners were the largest group: $1.03 billion, 19.3% of all the spend.</p>
+    </div></section>
+    <section class="step" id="show" aria-labelledby="s5"><div class="step__in">
+      <h2 class="p-h2" id="s5">And it fits on one page.</h2>
+      <dl class="facts"><div><dt>total drug spend</dt><dd>$5.35B</dd></div><div><dt>claims</dt><dd>32.5M</dd></div><div><dt>prescribers, every one in the state</dt><dd>18,322</dd></div><div><dt>a typical prescriber’s year</dt><dd>$19,141</dd></div></dl>
+      <p style="margin-top:var(--sc-5)">These are the figures the dashboard is built around. The Power BI model that puts them on one screen is in progress.</p>
+    </div></section>
+  </div>
+</div>
 
-  <section class="next" aria-label="Next project">
-    <div><p>Next project</p><a class="next__go" href="../property-land-finder/index.html">Property &amp; Land Finder <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a></div>
-    <p><a class="btn" href="../../index.html#routes">Back to the home story</a></p>
-  </section>
+<section class="after" id="out" aria-labelledby="out-h">
+  <h2 class="p-h2" id="out-h">Medians, not means.</h2>
+  <p class="p-body" style="margin-inline:auto;max-width:1240px">This is the project where I built the pipeline myself, end to end, and learned what I now check first in every other one.</p>
+  <dl class="notes"><div><dt>Source</dt><dd>CMS public data, Medicare Part D prescriber data. Alabama, every prescriber.</dd></div><div><dt>Checks</dt><dd>Hidden counts tallied two independent ways. A blank is hidden, never zero.</dd></div><div><dt>Status</dt><dd>Profiling is done. The repository and the Power BI model are in progress.</dd></div></dl>
+  <div>
+    <a class="close__next" href="../property-land-finder/index.html"><span class="kicker">Next project</span><span class="close__next-name">Land Finder <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></a>
+    <div class="close__row"><a class="btn" href="../../index.html#routes">All three projects</a><a class="btn" href="../../resume/index.html">Resume</a></div>
+  </div>
+  <footer class="close__foot"><span>Sravanth Potluri · 2026</span><a href="../../index.html#contact">Get in touch</a></footer>
+</section>
 </main>
-<footer class="foot"><span>Sravanth Potluri · 2026</span><a href="../../resume/index.html">Resume</a></footer>
-<script src="../../assets/pipe.js"></script>
 <script>
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  function pick(attr, fn) { var all = $$('[data-' + attr + ']'); all.forEach(function (b) { b.addEventListener('click', function () { pressed(all, function (o) { return o === b; }); fn(b.getAttribute('data-' + attr)); }); }); fn(all[0].getAttribute('data-' + attr)); }
-  pick('zero', function (v) {
-    $('[data-blank]').classList.toggle('as-zero', v === '1');
-    $('[data-zerosay]').textContent = v === '1' ? 'Now 7,635 prescribers look smaller than they are, and the chart gives no warning.' : 'The striped squares are known to be hidden, so nobody mistakes them for nothing.';
-  });
-  pick('mode', function (v) {
-    $$('[data-bar]').forEach(function (b) { b.classList.toggle('is-me', b.dataset.bar === v); });
-    $('[data-modesay]').textContent = v === 'mean' ? 'Against the average, the middle prescriber sits 93% below the benchmark. That says nothing useful.' : 'Against the median, half sit on each side of the line, so a comparison means something.';
-  });
-  $$('[data-ask]').forEach(function (b, i) {
-    b.addEventListener('click', function () { pressed($$('[data-ask]'), function (o) { return o === b; }); $$('[data-answer]').forEach(function (a, k) { a.hidden = k !== i; }); });
-  });
-  // one dot for every three prescribers; 41.7% of them had a hidden count
-  var N = 6107, C = 79, order = [], s = 11, i;
-  for (i = 0; i < N; i++) order.push(i);
-  for (i = N - 1; i > 0; i--) { s = (s * 16807) % 2147483647; var j = s % (i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }
-  var hidden = {}; for (i = 0; i < Math.round(N * 0.417); i++) hidden[order[i]] = 1;
-  Pipe({ n: N, aspect: 1, tones: [['#0F1D30', 0.78], ['#1F4FD8', 1]], dot: function (i) { return [(i % C + 0.5) * 1000 / C, (Math.floor(i / C) + 0.5) * 1000 / C, 4.6, hidden[i] ? 1 : 0]; } });
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage = $('.stage'), cv = $('canvas', stage), cx = cv.getContext('2d'), steps = $$('.step'), inner = $$('.step__in'), caps = {};
+  $$('[data-cap]').forEach(function (e) { caps[e.dataset.cap] = e; });
+
+  // ---- the dots: one for every three prescribers; 41.7% had a hidden count
+  var N = 6107, K = 6, i, seed = 11, order = [], rnd = new Float32Array(N * 2), hid = new Uint8Array(N), pos = [], small = false;
+  function next() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (i = 0; i < N; i++) { order.push(i); rnd[i * 2] = next(); rnd[i * 2 + 1] = next(); }
+  for (i = N - 1; i > 0; i--) { var j = Math.floor(next() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+  for (i = 0; i < Math.round(N * 0.417); i++) hid[order[i]] = 1;
+  var W = 0, H = 0, dot = 3, axis = null;
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function sm(v) { v = clamp(v); return v * v * (3 - 2 * v); }
+  function cap(k, x, y) { caps[k].style.left = x + 'px'; caps[k].style.top = y + 'px'; }
+  // fill a box row by row; writes into a and returns a dot size that keeps the dots apart
+  function pack(a, list, x, y, w, h) {
+    var n = list.length, c = Math.max(1, Math.round(Math.sqrt(n * w / h))), r = Math.ceil(n / c);
+    list.forEach(function (d, q) { a[d * 2] = x + (q % c + 0.5) * w / c; a[d * 2 + 1] = y + (Math.floor(q / c) + 0.5) * h / r; });
+    return Math.max(1, Math.min(w / c, h / r) * 0.68);
+  }
+  function layout() {
+    var dpr = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; small = innerWidth < 861;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var pad = small ? 20 : 0, top = small ? 66 : 96, low = small ? 52 : 92, bw = W - pad * 2, bh = H - top - low, side = Math.min(bw, bh), all = [], q, a;
+    for (q = 0; q < N; q++) all.push(q);
+    dot = []; dot[0] = Math.max(1.5, side / 78 * 0.62);
+    pos = []; for (q = 0; q < K; q++) pos.push(new Float32Array(N * 2));
+    var ox = pad + (bw - side) / 2, oy = top + (bh - side) / 2;
+    // 0: as it is found, loose
+    a = pos[0]; for (q = 0; q < N; q++) { var g = Math.sqrt(-2 * Math.log(1 - rnd[q * 2] * 0.999)) * 0.23, w = rnd[q * 2 + 1] * 6.2832; a[q * 2] = W / 2 + Math.cos(w) * g * bw * 0.62; a[q * 2 + 1] = H / 2 + Math.sin(w) * g * bh * 0.72; }
+    // 1: 58 pages
+    var cols = bw > bh * 1.3 ? 10 : 8, rows = Math.ceil(58 / cols), cw = bw / cols, ch = Math.min(bh / rows, cw * 1.3), y0 = top + (bh - ch * rows) / 2, per = 320 / 3;   // the last page is a short one
+    for (q = 0; q < 58; q++) pack(pos[1], all.slice(Math.round(q * per), Math.min(N, Math.round((q + 1) * per))), pad + (q % cols) * cw + cw * 0.11, y0 + Math.floor(q / cols) * ch + ch * 0.09, cw * 0.78, ch * (q < 57 ? 0.82 : 0.22));
+    dot[1] = Math.min(cw * 0.078, ch * 0.082) * 0.66;
+    cap('1', W / 2, y0 + ch * rows + 8);
+    // 2: every prescriber, side by side
+    dot[2] = pack(pos[2], all, ox, oy, side, side); cap('2', W / 2, oy + side + 12);
+    // 3: half below the middle, half above, over a scale
+    var hh = bh * (small ? 0.42 : 0.56), hw = bw * 0.44, ax = H - (small ? 88 : 150), s3 = Math.min(hw, hh), hy = top + (small ? 26 : 30) + (ax - top - 90 - s3 > 0 ? (ax - top - 110 - s3) / 2 : 0), m1 = W / 2 - s3 - bw * 0.03, m2 = W / 2 + bw * 0.03, A = [], B = [];
+    order.forEach(function (d, n) { (n % 2 ? A : B).push(d); }); A.sort(function (u, v) { return u - v; }); B.sort(function (u, v) { return u - v; });
+    dot[3] = pack(pos[3], A, m1, hy, s3, s3); pack(pos[3], B, m2, hy, s3, s3);
+    cap('3a', m1 + s3 / 2, hy - (small ? 42 : 58)); cap('3b', m2 + s3 / 2, hy - (small ? 42 : 58));
+    var x0 = pad + 40, x1 = W - pad - 8; axis = { y: ax, x0: x0, x1: x1, med: x0 + (x1 - x0) * 19141 / 300000, avg: x0 + (x1 - x0) * 291946 / 300000, box: [m1, m2, hy, s3] };
+    cap('3m', axis.med + (small ? 16 : 26), ax + 16); cap('3x', x1, ax + 16);
+    // 4: brand against generic
+    var bar = small ? bh * 0.5 : bh * 0.34, by = top + (bh - bar) / 2, cut = Math.round(N * 0.853), gap = 10;
+    dot[4] = pack(pos[4], all.slice(0, cut), pad, by, (bw - gap) * 0.853, bar); pack(pos[4], all.slice(cut), pad + (bw - gap) * 0.853 + gap, by, (bw - gap) * 0.147, bar);
+    cap('4a', pad, by + bar + 14); cap('4b', W - pad, by + bar + 14);
+    // 5: one page
+    var ph = bh * (small ? 0.8 : 0.72), pw = ph * 0.773, px = (W - pw) / 2, py = top + (bh - ph) / 2, cell = [], used = 0;
+    function part(share, x, y, w, h) { var n = Math.round(N * share); pack(pos[5], all.slice(used, used + n), px + pw * x, py + ph * y, pw * w, ph * h); used += n; }
+    part(0.11, 0, 0, 1, 0.075); [0, 0.26, 0.52, 0.78].forEach(function (x) { part(0.045, x, 0.14, 0.22, 0.1); });
+    [0.16, 0.34, 0.26, 0.42, 0.3].forEach(function (h, q) { part(h * 0.24, q * 0.1, 0.72 - h, 0.075, h); });
+    part(0.13, 0.58, 0.32, 0.42, 0.17); part(0.13, 0.58, 0.55, 0.42, 0.17);
+    dot[5] = 0.9 * pack(pos[5], all.slice(used), px, py + ph * 0.79, pw, ph * 0.21);
+    cap('5', W / 2, py + ph + 14);
+    shown = -1;
+  }
+
+  // ---- where the reader is. The field follows the scroll at a pace that can
+  // be watched: a change of arrangement never takes less than about two seconds.
+  var at = -1, shown = -1, lastT = 0, zero = 0, zeroAt = 0, mode = 1, modeAt = 1, busy = false;
+  function where() {
+    var line = innerHeight * 0.5, q = 0;
+    steps.forEach(function (s, k) { var b = s.getBoundingClientRect(); if (b.top <= line) q = k + (k < K - 1 ? sm((clamp((line - b.top) / b.height) - 0.62) / 0.38) : 0); });
+    return q;
+  }
+  function draw() {
+    var k = Math.min(K - 1, Math.floor(at)), f = at - k, a = pos[k], b = pos[Math.min(K - 1, k + 1)], d = dot[k] + (dot[Math.min(K - 1, k + 1)] - dot[k]) * sm(f);
+    function near(n) { return clamp(1 - Math.abs(at - n) * 1.6); }
+    var amber = clamp((at - 1.15) / 0.6) * clamp((3.75 - at) / 0.6), holes = zeroAt * near(2), three = near(3), four = clamp((at - 3.4) / 0.5) * clamp((4.95 - at) / 0.5);
+    cx.clearRect(0, 0, W, H);
+    for (var pass = 0; pass < 2; pass++) {
+      if (pass && amber < 0.01) break;
+      cx.fillStyle = pass ? '#C46400' : '#10233A'; 
+      for (var i = 0; i < N; i++) {
+        if (pass && !hid[i]) continue;
+        // each dot leaves in its own time, so the field pours instead of jumping
+        var t = f ? sm((f - rnd[i * 2] * 0.38) / 0.62) : 0, arc = Math.sin(t * Math.PI) * (rnd[i * 2 + 1] - 0.5) * H * 0.07;
+        var x = a[i * 2] + (b[i * 2] - a[i * 2]) * t, y = a[i * 2 + 1] + (b[i * 2 + 1] - a[i * 2 + 1]) * t + arc;
+        var al = pass ? amber * (1 - holes) : hid[i] ? 1 - amber : 1;
+        if (!pass && four && i >= N * 0.853) al *= 1 - four * 0.62;
+        if (al < 0.01) continue;
+        cx.globalAlpha = al; cx.fillRect(x - d / 2, y - d / 2, d, d);
+      }
+    }
+    cx.globalAlpha = 1;
+    if (three > 0.02) {   // the scale, and the line the reader is comparing against
+      var X = axis, m = X.avg + (X.med - X.avg) * sm(modeAt);
+      cx.globalAlpha = three; cx.strokeStyle = '#8FA0B2'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X.x0, X.y); cx.lineTo(X.x1, X.y); cx.stroke();
+      cx.fillStyle = '#10233A'; [X.med, X.avg].forEach(function (v) { cx.beginPath(); cx.arc(v, X.y, 5, 0, 7); cx.fill(); });
+      cx.lineWidth = 3; cx.strokeStyle = '#10233A'; cx.beginPath(); cx.moveTo(m, X.y + 9); cx.lineTo(m, X.y - 26); cx.stroke();
+      cx.globalAlpha = three * sm(modeAt); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(W / 2, X.box[2] - 8); cx.lineTo(W / 2, X.box[2] + X.box[3] + 8); cx.stroke();
+      cx.globalAlpha = 1;
+    }
+  }
+  function toward(v, goal, dt, secs) { var d = goal - v, m = dt / 1000 / secs; return Math.abs(d) <= m ? goal : v + (d > 0 ? m : -m); }
+  function tick(now) {
+    var dt = lastT ? Math.min(60, now - lastT) : 16; lastT = now;
+    var goal = where();
+    if (at < 0 || reduce) at = reduce ? Math.round(goal) : goal;
+    else { var d = goal - at, e = d * (1 - Math.pow(0.88, dt / 16.7)), top = (0.5 + Math.max(0, Math.abs(d) - 1.2) * 1.6) * dt / 1000; at += Math.max(-top, Math.min(top, e)); if (Math.abs(goal - at) < 0.0008) at = goal; }
+    zeroAt = reduce ? zero : toward(zeroAt, zero, dt, 0.7); modeAt = reduce ? mode : toward(modeAt, mode, dt, 1.1);
+    var key = at.toFixed(4) + zeroAt.toFixed(3) + modeAt.toFixed(3);
+    if (key !== shown) {
+      shown = key; draw();
+      var on = Math.round(at), still = Math.abs(at - on) < 0.16;
+      Object.keys(caps).forEach(function (c) { caps[c].classList.toggle('is-on', still && +c[0] === on); });
+    }
+    // words come and go with their own step
+    inner.forEach(function (el, k) {
+      var b = steps[k].getBoundingClientRect(), H1 = innerHeight, inn = k ? sm((H1 * 0.72 - b.top) / (H1 * 0.42)) : 1, out = k < K - 1 ? sm((b.bottom - H1 * (small ? 0.72 : 0.86)) / (H1 * 0.3)) : 1, o = Math.min(inn, out); if (reduce) o = o > 0.5 ? 1 : 0; o = o.toFixed(3);
+      if (el._o !== o) { el._o = o; el.style.setProperty('--o', o); el.style.setProperty('--y', reduce ? '0px' : ((1 - inn) * 24 - (1 - out) * 24).toFixed(1) + 'px'); el.style.pointerEvents = o < 0.5 ? 'none' : 'auto'; }
+    });
+    if (at !== goal || zeroAt !== zero || modeAt !== mode) requestAnimationFrame(tick); else { busy = false; lastT = 0; }
+  }
+  function wake() { if (!busy) { busy = true; requestAnimationFrame(tick); } }
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', function () { layout(); wake(); });
+
+  function pick(attr, say, texts, fn) {
+    var all = $$('[data-' + attr + ']');
+    all.forEach(function (b) { b.addEventListener('click', function () { all.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); var v = b.getAttribute('data-' + attr); $(say).textContent = texts[v]; fn(v); wake(); }); });
+  }
+  pick('zero', '[data-zerosay]', { 0: 'Amber is known to be hidden, so nobody mistakes it for nothing.', 1: 'Now 7,635 prescribers look smaller than they are, and nothing on the chart warns you.' }, function (v) { zero = +v; });
+  pick('mode', '[data-modesay]', { mean: 'Against the average, the middle prescriber sits 93% below the line. That says nothing useful.', median: 'Against the median, half sit on each side of the line, so a comparison means something.' }, function (v) { mode = v === 'median' ? 1 : 0; });
+  layout(); wake();
+  if (document.fonts) document.fonts.ready.then(function () { layout(); wake(); });
 })();
 </script>
 </body>
